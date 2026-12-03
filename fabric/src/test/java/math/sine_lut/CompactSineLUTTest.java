@@ -14,7 +14,13 @@ public class CompactSineLUTTest {
     public void testSin() {
         Random rand = new Random();
         for (int i = 0; i < 1_000_000; i++) {
-            double d = rand.nextDouble() * 1000;
+            double d = rand.nextDouble();
+            if (rand.nextBoolean()) {
+                d += rand.nextLong();
+            }
+            if (rand.nextBoolean()) {
+                d = -d;
+            }
             float lithiumSin = CompactSineLUT.sin(d);
             float vanillaSin = Mth.sin(d);//TODO: Make sure to only run this without applying mixins
             Assertions.assertEquals(lithiumSin, vanillaSin);
@@ -25,7 +31,14 @@ public class CompactSineLUTTest {
     public void testCos() {
         Random rand = new Random();
         for (int i = 0; i < 1_000_000; i++) {
-            double d = rand.nextDouble() * 1000;
+            double d = rand.nextDouble();
+            if (rand.nextBoolean()) {
+                d += rand.nextLong();
+            }
+            if (rand.nextBoolean()) {
+                d = -d;
+            }
+
             float lithiumCos = CompactSineLUT.cos(d);
             float vanillaCos = Mth.cos(d); //TODO: Make sure to only run this without applying mixins
             Assertions.assertEquals(lithiumCos, vanillaCos);
