@@ -2,6 +2,7 @@ package net.caffeinemc.mods.lithium.mixin.world.chunk_ticking.random_block_ticki
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import it.unimi.dsi.fastutil.HashCommon;
 import net.caffeinemc.mods.lithium.common.block.BlockCountingSection;
 import net.caffeinemc.mods.lithium.common.block.BlockStateFlags;
 import net.caffeinemc.mods.lithium.common.world.section.LithiumSectionData;
@@ -65,7 +66,7 @@ public abstract class ServerLevelMixin extends Level implements ServerEntityGett
         short randomTickableStatesCount = ((BlockCountingSection) levelChunkSection).lithium$getCount(BlockStateFlags.RANDOM_TICKING);
         if (randomTickableStatesCount <= MAX_COUNT_FOR_BLOCK_SEARCH_AFTER_RANDOM_CHANCE) {
             for (int p = 0; p < randomTickSpeed; p++) {
-                int randomBlockIndex = this.getRandomBlockIndexForRandomTick();
+                int randomBlockIndex = this.getRandomBlockIndex();
                 if (randomBlockIndex < randomTickableStatesCount) { // N in 4096 chance to hit a random tickable block, where N is the number of random tickable blocks in the 16*16*16 chunk section
                     //Random tickable block was hit -> must find and random tick that block
                     RandomTickingSectionDataHelper.randomTickNthBlock(levelChunkSection, randomBlockIndex, ((LithiumSectionData) levelChunkSection).lithium$getSectionData().getRandomTickableBlocksByY(), (ServerLevel) (Object) this, chunkX, sectionY, chunkZ, this.random);
@@ -80,15 +81,15 @@ public abstract class ServerLevelMixin extends Level implements ServerEntityGett
     }
 
     /**
-     * [VanillaCopy] from getBlockRandomPos, but without BlockPos allocation and with possibly different usage of random bits
+     * [VanillaCopy] LCG from getBlockRandomPos, but without BlockPos allocation and completely different usage of random bits
      *
      * @return random block index in range [0..4095]
      */
     @Unique
-    private int getRandomBlockIndexForRandomTick() {
+    private int getRandomBlockIndex() {
         this.randValue = this.randValue * 3 + 1013904223;
         int r = this.randValue >> 2;
-        //Use the same bits as vanilla, but pack them into an integer instead of a BlockPos, which can be interpreted as number in [0..4095]
-        return (r & 15) | (r >> 8 & 0xf00) | (r >> 4 & 0xf0);
+        r = HashCommon.mix(r); //Avoid weird randomness patterns introduced by comparison of randomBlockIndex < randomTickableBlocksCount
+        return r & 0xfff;
     }
 }
