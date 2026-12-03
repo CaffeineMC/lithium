@@ -176,6 +176,16 @@ public abstract class PoiManagerMixin extends SectionStorage<PoiSection, PoiSect
         return Optional.empty();
     }
 
+    @Override
+    public PoiRecord lithium$getAt(BlockPos pos) {
+        Optional<PoiSection> poiSection = this.getOrLoad(SectionPos.asLong(pos));
+        //noinspection OptionalIsPresent
+        if (poiSection.isPresent()) {
+            return ((PointOfInterestSetExtended) poiSection.get()).lithium$getAt(pos);
+        }
+        return null;
+    }
+
     /**
      * Gets the closest POI that matches the requirements.
      *
