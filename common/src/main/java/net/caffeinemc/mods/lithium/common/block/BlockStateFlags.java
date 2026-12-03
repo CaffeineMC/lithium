@@ -13,6 +13,7 @@ public class BlockStateFlags {
     public static final boolean ENABLED = BlockCountingSection.class.isAssignableFrom(LevelChunkSection.class);
     public static final int NUM_TRACKED_FLAGS;
     public static final TrackedBlockStatePredicate[] TRACKED_FLAGS;
+    public static int tracked_flags_version = 1;
 
     //Counting flags
     public static final TrackedBlockStatePredicate OVERSIZED_SHAPE;
