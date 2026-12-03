@@ -50,6 +50,10 @@ public class LevelChunkTicksMixin<T> {
     @Final
     private Queue<ScheduledTick<T>> tickQueue;
 
+    @Shadow
+    @Final
+    private static Comparator<ScheduledTick<?>> SUB_TICK_ORDERING;
+
     @Inject(
             method = { "<init>()V", "<init>(Ljava/util/List;)V" },
             at = @At("RETURN")
@@ -151,6 +155,9 @@ public class LevelChunkTicksMixin<T> {
     @Overwrite
     @Nullable
     public ScheduledTick<T> poll() {
+        if (this.nextTickQueue == null) {
+            return null;
+        }
         ScheduledTick<T> orderedTick = this.nextTickQueue.poll();
         if (orderedTick != null) {
             if (this.nextTickQueue.isEmpty()) {
@@ -238,10 +245,14 @@ public class LevelChunkTicksMixin<T> {
         if (this.pendingTicks != null) {
             list.addAll(this.pendingTicks);
         }
+        List<ScheduledTick<T>> sortedTicks = new ArrayList<>();
         for (OrderedTickQueue<T> nextTickQueue : this.tickQueuesByTimeAndPriority.values()) {
-            for (ScheduledTick<T> orderedTick : nextTickQueue) {
-                list.add(orderedTick.toSavedTick(l));
-            }
+            sortedTicks.addAll(nextTickQueue);
+        }
+        sortedTicks.sort(SUB_TICK_ORDERING);
+
+        for (ScheduledTick<T> orderedTick : sortedTicks) {
+            list.add(orderedTick.toSavedTick(l));
         }
         return list;
     }
