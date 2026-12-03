@@ -93,7 +93,7 @@ public abstract class EntityMixin {
         for (int i = 0, listSize = list.size(); i < listSize; i++) {
             Entity passenger = list.get(i);
             //noinspection ConstantConditions
-            ((EntityMixin) (Object) passenger).addPassengersDeep(passengers);
+            ((EntityMixin) (Object) passenger).addPassengersDeepFirst(passengers);
             passengers.add(passenger);
         }
     }
