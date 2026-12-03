@@ -113,18 +113,11 @@ public class LithiumDoubleStackList extends LithiumStackList {
         this.second.clearSignalStrengthOverride();
     }
 
-    /**
-     * @param masterStackList the stacklist of the inventory that comparators read from (double inventory for double chests)
-     * @param inventory the blockentity / inventory that this stacklist is inside
-     */
-    public void runComparatorUpdatePatternOnFailedExtract(LithiumStackList masterStackList, Container inventory) {
-        if (inventory instanceof CompoundContainer) {
-            this.first.runComparatorUpdatePatternOnFailedExtract(
-                    this, ((CompoundContainerAccessor) inventory).getFirst()
-            );
-            this.second.runComparatorUpdatePatternOnFailedExtract(
-                    this, ((CompoundContainerAccessor) inventory).getSecond()
-            );
+    @Override
+    public void runComparatorUpdatePatternOnFailedExtract(Container thisInventory, @Nullable LithiumDoubleStackList parentStackList, @Nullable CompoundContainer parentInventory) {
+        if (thisInventory instanceof CompoundContainer thisDoubleInventory) {
+            this.first.runComparatorUpdatePatternOnFailedExtract(((CompoundContainerAccessor) thisInventory).getFirst(), this, thisDoubleInventory);
+            this.second.runComparatorUpdatePatternOnFailedExtract(((CompoundContainerAccessor) thisInventory).getSecond(), this, thisDoubleInventory);
         }
     }
 

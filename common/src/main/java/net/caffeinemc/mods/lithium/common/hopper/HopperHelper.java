@@ -78,24 +78,27 @@ public class HopperHelper {
         return Mth.floor(newContentWeight * 14.0F) + (newNumOccupiedSlots > 0 ? 1 : 0);
     }
 
-    public static ComparatorUpdatePattern determineComparatorUpdatePattern(Container from, LithiumStackList fromStackList) {
+    public static ComparatorUpdatePattern determineComparatorUpdatePattern(Container from, LithiumStackList fromStackList, @Nullable CompoundContainer parentInventory, @Nullable LithiumDoubleStackList parentStackList) {
         if ((from instanceof HopperBlockEntity) || !(from instanceof BaseContainerBlockEntity)) {
             return ComparatorUpdatePattern.NO_UPDATE;
         }
+
+        Container measuredContainer = parentInventory != null ? parentInventory : from;
+        LithiumStackList measuredStackList = parentStackList != null ? parentStackList : fromStackList;
         //calculate the signal strength of the inventory, but also keep the content weight variable
         float contentWeight = 0f;
         int numOccupiedSlots = 0;
 
-        for (int j = 0; j < from.getContainerSize(); ++j) {
-            ItemStack itemStack = from.getItem(j);
+        for (int j = 0; j < measuredContainer.getContainerSize(); ++j) {
+            ItemStack itemStack = measuredStackList.get(j);
             if (!itemStack.isEmpty()) {
-                int maxStackSize = Math.min(from.getMaxStackSize(), itemStack.getMaxStackSize());
+                int maxStackSize = Math.min(measuredContainer.getMaxStackSize(), itemStack.getMaxStackSize());
                 contentWeight += itemStack.getCount() / (float) maxStackSize;
                 ++numOccupiedSlots;
             }
         }
         float f = contentWeight;
-        f /= (float)from.getContainerSize();
+        f /= (float) measuredContainer.getContainerSize();
         int originalSignalStrength = Mth.floor(f * 14.0F) + (numOccupiedSlots > 0 ? 1 : 0);
 
 
@@ -108,7 +111,7 @@ public class HopperHelper {
             int fromSlot = availableSlots != null ? availableSlots[i] : i;
             ItemStack itemStack = fromStackList.get(fromSlot);
             if (!itemStack.isEmpty() && (sidedInventory == null || sidedInventory.canTakeItemThroughFace(fromSlot, itemStack, Direction.DOWN))) {
-                int newSignalStrength = calculateReducedSignalStrength(contentWeight, from.getContainerSize(), from.getMaxStackSize(), numOccupiedSlots, itemStack.getCount(), itemStack.getMaxStackSize());
+                int newSignalStrength = calculateReducedSignalStrength(contentWeight, measuredContainer.getContainerSize(), measuredContainer.getMaxStackSize(), numOccupiedSlots, itemStack.getCount(), itemStack.getMaxStackSize());
                 if (newSignalStrength != originalSignalStrength) {
                     updatePattern = updatePattern.thenDecrementUpdateIncrementUpdate();
                 } else {

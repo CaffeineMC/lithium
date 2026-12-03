@@ -7,6 +7,7 @@ import net.caffeinemc.mods.lithium.common.util.change_tracking.ChangeSubscriber;
 import net.caffeinemc.mods.lithium.mixin.block.hopper.NonNullListAccessor;
 import net.minecraft.core.NonNullList;
 import net.minecraft.util.Mth;
+import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -227,16 +228,13 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     }
 
 
-    /**
-     * @param masterStackList the stacklist of the inventory that comparators read from (double inventory for double chests)
-     * @param inventory       the blockentity / inventory that this stacklist is inside
-     */
-    public void runComparatorUpdatePatternOnFailedExtract(LithiumStackList masterStackList, Container inventory) {
-        if (inventory instanceof BlockEntity) {
+    public void runComparatorUpdatePatternOnFailedExtract(Container thisInventory, @Nullable LithiumDoubleStackList parentStackList, @Nullable CompoundContainer parentInventory) {
+        if (thisInventory instanceof BlockEntity) {
             if (this.cachedComparatorUpdatePattern == null) {
-                this.cachedComparatorUpdatePattern = HopperHelper.determineComparatorUpdatePattern(inventory, masterStackList);
+                this.cachedComparatorUpdatePattern = HopperHelper.determineComparatorUpdatePattern(thisInventory, this, parentInventory, parentStackList);
             }
-            this.cachedComparatorUpdatePattern.apply((BlockEntity) inventory, masterStackList);
+            LithiumStackList topLevelStackList = parentStackList != null ? parentStackList : this;
+            this.cachedComparatorUpdatePattern.apply((BlockEntity) thisInventory, topLevelStackList);
         }
     }
 
