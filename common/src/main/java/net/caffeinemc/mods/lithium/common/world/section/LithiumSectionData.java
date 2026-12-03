@@ -8,7 +8,7 @@ import java.util.Arrays;
 public interface LithiumSectionData {
 
     class SectionData {
-        private short[] countsByFlag;
+        private short[] countsByFlag; //TODO invalidate when block tags that affect these flags are reloaded / modified!
         private ChunkSectionChangeCallback changeListener;
 
         private byte[] randomTickableBlocksByY;
