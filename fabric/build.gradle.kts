@@ -186,6 +186,16 @@ loom {
             source(sourceSets["gametest"])
             environmentVariable("LITHIUM_GAMETEST_RESOURCES", project(":common").file("src/gametest/resources").path)
         }
+
+        register("vanillaGameTest") {
+            server()
+            name = "Vanilla Game Test Server"
+            vmArg("-Dfabric-api.gametest")
+            runDir = "run/gametestServer"
+            source(sourceSets["gametest"])
+            vmArg("-Dlithium.test.disable_all_mixins=true")
+            environmentVariable("LITHIUM_GAMETEST_RESOURCES", project(":common").file("src/gametest/resources").path)
+        }
         val clientGameTest by getting {
             client()
             name = "Game Test Client"
