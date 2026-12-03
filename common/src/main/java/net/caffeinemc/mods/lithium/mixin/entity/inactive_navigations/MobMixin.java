@@ -48,13 +48,35 @@ public abstract class MobMixin extends LivingEntity implements NavigatingEntity 
         this.lithium$updateNavigationRegistration();
     }
 
+    @Unique
+    private void lithium$refreshNavigationRegistration() {
+        if (this.lithium$isRegisteredToWorld()) {
+            PathNavigation navigation = this.getNavigation();
+            if (navigation.getPath() != null) {
+                //noinspection DataFlowIssue
+                ((ServerWorldExtended) this.level()).lithium$setNavigationActive((Mob) (Object) this);
+            } else {
+                ((ServerWorldExtended) this.level()).lithium$setNavigationInactive((Mob) (Object) this);
+            }
+        }
+    }
+
     @Override
     public void lithium$updateNavigationRegistration() {
         if (this.lithium$isRegisteredToWorld()) {
             PathNavigation navigation = this.getNavigation();
-            if (this.registeredNavigation != navigation) {
+            PathNavigation prevNavigation = this.registeredNavigation;
+            if (prevNavigation != navigation) {
                 ((ServerWorldExtended) this.level()).lithium$setNavigationInactive((Mob) (Object) this);
                 this.registeredNavigation = navigation;
+
+                if (prevNavigation instanceof PathNavigationAccess navigationAccess && navigationAccess.getMob() != (Object) this) {
+                    //The navigation is from another entity. This code path is hit when this mob dismounts another mob.
+                    //Ensure the navigation of the other mob is registered correctly.
+                    // Note that if that mob is also riding another mob, this will not be the same navigation as above.
+                    ((MobMixin) (Object) (navigationAccess.getMob())).lithium$refreshNavigationRegistration();
+                }
+
 
                 if (navigation.getPath() != null) {
                     //noinspection DataFlowIssue
@@ -63,5 +85,4 @@ public abstract class MobMixin extends LivingEntity implements NavigatingEntity 
             }
         }
     }
-
 }

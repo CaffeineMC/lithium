@@ -1,18 +1,18 @@
 {
-  "package" : "net.caffeinemc.mods.lithium.mixin",
-  "required" : true,
-  "compatibilityLevel" : "JAVA_25",
-  "mixinextras" : {
-    "minVersion" : "0.5.4"
+  "package": "net.caffeinemc.mods.lithium.mixin",
+  "required": true,
+  "compatibilityLevel": "JAVA_25",
+  "mixinextras": {
+    "minVersion": "0.5.4"
   },
-  "plugin" : "net.caffeinemc.mods.lithium.common.LithiumMixinPlugin",
-  "injectors" : {
-    "defaultRequire" : 1
+  "plugin": "net.caffeinemc.mods.lithium.common.LithiumMixinPlugin",
+  "injectors": {
+    "defaultRequire": 1
   },
-  "overwrites" : {
-    "conformVisibility" : true
+  "overwrites": {
+    "conformVisibility": true
   },
-  "mixins" : [
+  "mixins": [
     "ai.non_poi_block_search.HoglinSpecificSensorMixin",
     "ai.non_poi_block_search.MoveToBlockGoalMixin",
     "ai.non_poi_block_search.PiglinSpecificSensorMixin",
@@ -144,6 +144,7 @@
     "entity.inactive_navigations.HappyGhastMixin",
     "entity.inactive_navigations.LivingEntityMixin",
     "entity.inactive_navigations.MobMixin",
+    "entity.inactive_navigations.PathNavigationAccess",
     "entity.inactive_navigations.PathNavigationMixin",
     "entity.inactive_navigations.ServerLevel$EntityCallbacksMixin",
     "entity.inactive_navigations.ServerLevelMixin",
@@ -287,7 +288,7 @@
     "world.temperature_cache.BiomeMixin",
     "world.tick_scheduler.LevelChunkTicksMixin"
   ],
-  "client" : [
+  "client": [
     "chunk.entity_class_groups.ClientLevelMixin",
     "client_tick.entity.base_tick.unused_ambient_sound.MobMixin",
     "client_tick.entity.base_tick.unused_water_supply.AgeableWaterCreatureMixin",
