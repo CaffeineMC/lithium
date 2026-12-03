@@ -103,7 +103,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
      */
     public void changed() {
         this.cachedSignalStrength = -1;
-        this.cachedComparatorUpdatePattern = null;
+        this.cachedComparatorUpdatePattern = null; //TODO INVALIDATE WHEN OTHER DOUBLE CHEST HALF CHANGES
         this.modCount++;
 
         InventoryChangeTracker inventoryModificationCallback = this.nextInventoryModificationCallback;
