@@ -246,12 +246,14 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
             }
         }
 
+
         int[] availableSlots = from instanceof WorldlyContainer ? ((WorldlyContainer) from).getSlotsForFace(Direction.DOWN) : null;
         int fromSize = availableSlots != null ? availableSlots.length : from.getContainerSize();
         for (int i = 0; i < fromSize; i++) {
             int fromSlot = availableSlots != null ? availableSlots[i] : i;
             ItemStack itemStack = fromStackList.get(fromSlot);
             if (!itemStack.isEmpty() && canTakeItemFromContainer(to, from, itemStack, fromSlot, Direction.DOWN)) {
+                int originalCount = itemStack.getCount();
                 //calling removeStack is necessary due to its side effects (markDirty in LootableContainerBlockEntity)
                 ItemStack takenItem = from.removeItem(fromSlot, 1);
                 assert !takenItem.isEmpty();
@@ -262,15 +264,11 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
                     cir.setReturnValue(true);
                     return;
                 }
-                //put the item back similar to vanilla
-                ItemStack restoredStack = fromStackList.get(fromSlot);
-                if (restoredStack.isEmpty()) {
-                    restoredStack = takenItem;
-                } else {
-                    restoredStack.grow(1);
+                //put the item back like in vanilla
+                itemStack.setCount(originalCount);
+                if (originalCount == 1) {
+                    from.setItem(fromSlot, itemStack);
                 }
-                //calling setStack is necessary due to its side effects (markDirty in LootableContainerBlockEntity)
-                from.setItem(fromSlot, restoredStack);
             }
             //TODO failed extraction attempts e.g. from hopper minecart or from a second hopper under a double chest will increase modCount.
             // This causes downstream optimizations to constantly assume the inventory changed.
