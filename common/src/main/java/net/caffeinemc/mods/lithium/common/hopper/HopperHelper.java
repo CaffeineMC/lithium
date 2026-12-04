@@ -25,7 +25,7 @@ public class HopperHelper {
 
     public static boolean tryMoveSingleItem(Container to, ItemStack stack, @Nullable Direction fromDirection) {
         ItemStack transferChecker;
-        if (((LithiumTransferConditionInventory) to).lithium$itemInsertionTestRequiresStackSize1()) {
+        if (((LithiumTransferConditionInventory) to).lithium$itemInsertionTestRequiresStackSize1() && stack.getCount() > 1) {
             transferChecker = stack.copy();
             transferChecker.setCount(1);
         } else {
