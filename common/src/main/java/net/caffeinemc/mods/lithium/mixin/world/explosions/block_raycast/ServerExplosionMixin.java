@@ -415,14 +415,16 @@ public abstract class ServerExplosionMixin implements LithiumExplosion {
     private void tryMarkBlockForDestruction(float strength, float totalResistance, long posLong, BlockState blockState, int blockX, int blockY, int blockZ, LongOpenHashSet touched) {
         float reducedStrength = strength - totalResistance;
         if (reducedStrength > 0.0F) {
+            BlockPos pos = this.cachedPos.set(blockX, blockY, blockZ);
             if (this.skipAirBlocks != 0 && blockState.isAir()) {
                 if (this.explodedAirPositions != null) {
-                    this.explodedAirPositions.add(posLong);
+                    if (this.damageCalculator.shouldBlockExplode((Explosion) this, this.level, pos, blockState, reducedStrength)) {
+                        this.explodedAirPositions.add(posLong);
+                    }
                 }
                 return;
             }
-            BlockPos pos = this.cachedPos.set(blockX, blockY, blockZ);
-            if (this.damageCalculator.shouldBlockExplode((Explosion) (Object) this, this.level, pos, blockState, reducedStrength)) {
+            if (this.damageCalculator.shouldBlockExplode((Explosion) this, this.level, pos, blockState, reducedStrength)) {
                 touched.add(posLong);
             }
         }
