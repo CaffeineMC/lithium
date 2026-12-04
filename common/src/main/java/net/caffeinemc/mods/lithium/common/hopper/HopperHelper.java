@@ -100,7 +100,7 @@ public class HopperHelper {
         float f = contentWeight;
         f /= (float) measuredContainer.getContainerSize();
         int originalSignalStrength = Mth.floor(f * 14.0F) + (numOccupiedSlots > 0 ? 1 : 0);
-
+        //TODO as non-power of two max stack sizes can exist via components, this calculation needs a fallback or change.
 
         ComparatorUpdatePattern updatePattern = ComparatorUpdatePattern.NO_UPDATE;
         //check the signal strength change when failing to extract from each slot
