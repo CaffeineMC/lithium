@@ -48,6 +48,9 @@ public class BrainMixin<E extends LivingEntity> {
 
     @Unique
     private void onSetActiveActivity() {
+        if (this.possibleBehaviors == null) {
+            return;
+        }
         for (Map<Activity, Set<BehaviorControl<? super E>>> map : this.availableBehaviorsByPriority.values()) {
             for (Map.Entry<Activity, Set<BehaviorControl<? super E>>> entry : map.entrySet()) {
                 Activity activity = entry.getKey();
