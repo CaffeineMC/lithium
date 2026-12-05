@@ -126,7 +126,7 @@ public abstract class FlowingFluidMixin {
             byte blockIndex = indexFromDiamondXZOffset(pos, flowTargetPos, searchRadius);
             BlockState flowTargetBlock = world.getBlockState(flowTargetPos);
             blockStateCache[Byte.toUnsignedInt(blockIndex)] = flowTargetBlock;
-            if (this.canMaybeFlowIntoBlock(world, flowTargetBlock, flowTargetPos)) {
+            if (this.canMaybePassThrough(world, pos, state, flowDirection, flowTargetPos, flowTargetBlock, flowTargetBlock.getFluidState())) {
                 if (onlyPossibleFlowDirection == null) {
                     onlyPossibleFlowDirection = flowDirection;
                     onlyBlockPos = flowTargetPos;
@@ -188,16 +188,6 @@ public abstract class FlowingFluidMixin {
                 flowResultByDirection.remove(DirectionConstants.HORIZONTAL[i]);
             }
         }
-    }
-
-    /**
-     * Fast check to eliminate some choices for the flow direction
-     */
-    @Unique
-    private boolean canMaybeFlowIntoBlock(Level world, BlockState blockState, BlockPos flowTargetPos) {
-        //todo maybe use this in more places,
-        // maybe use the blockstate predicate system
-        return canHoldFluid(world, flowTargetPos, blockState, this.getSource());
     }
 
     @Unique
