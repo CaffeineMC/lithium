@@ -11,15 +11,16 @@ public class ChunkHolderMixin implements ChunkHolderExtended {
     @Unique
     private long lastRequestTime;
     @Unique
-    private int lastRequestLevel;
+    private int lastRequestLevel = Integer.MAX_VALUE;
 
     @Override
     public boolean lithium$updateLastAccessTime(long time, int level) {
-        long prev = this.lastRequestTime;
-        this.lastRequestTime = time;
-        int prevLevel = this.lastRequestLevel;
-        this.lastRequestLevel = Math.min(prevLevel, level);
+        if (this.lastRequestTime == time && this.lastRequestLevel <= level) {
+            return false;
+        }
 
-        return prev != time || prevLevel > level;
+        this.lastRequestTime = time;
+        this.lastRequestLevel = level;
+        return true;
     }
 }
