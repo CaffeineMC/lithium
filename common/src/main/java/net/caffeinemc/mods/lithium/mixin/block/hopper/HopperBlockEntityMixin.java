@@ -183,11 +183,11 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
                     if (transferSuccess) {
                         if (insertInventoryWasEmptyHopperNotDisabled) {
                             HopperBlockEntityMixin receivingHopper = (HopperBlockEntityMixin) insertInventory;
-                            int k = 8;
+                            int cooldown = 8;
                             if (receivingHopper.tickedGameTime >= hopperBlockEntity.tickedGameTime) {
-                                k = 7;
+                                cooldown = 7;
                             }
-                            receivingHopper.setCooldown(k);
+                            receivingHopper.setCooldown(cooldown);
                         }
                         if (insertInventoryHandlesModdedCooldown) {
                             ((LithiumCooldownReceivingInventory) insertInventory).setTransferCooldown(hopperBlockEntity.tickedGameTime);

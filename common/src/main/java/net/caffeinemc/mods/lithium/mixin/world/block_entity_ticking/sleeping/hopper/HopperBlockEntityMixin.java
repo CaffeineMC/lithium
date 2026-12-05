@@ -1,8 +1,11 @@
 package net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.hopper;
 
+import com.llamalad7.mixinextras.sugar.Local;
+import net.caffeinemc.mods.lithium.common.block.entity.LastTickTimeTracker;
 import net.caffeinemc.mods.lithium.common.block.entity.SleepingBlockEntity;
 import net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.WrappedBlockEntityTickInvokerAccessor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -12,6 +15,7 @@ import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -28,9 +32,12 @@ public class HopperBlockEntityMixin extends BlockEntity implements SleepingBlock
     @Shadow
     private native boolean isOnCooldown();
 
+    @Unique
     private WrappedBlockEntityTickInvokerAccessor tickWrapper = null;
+    @Unique
     private TickingBlockEntity sleepingTicker = null;
 
+    @SuppressWarnings("DataFlowIssue")
     @Inject(
             method = "tryMoveItems(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/HopperBlockEntity;Ljava/util/function/BooleanSupplier;)Z",
             at = @At(value = "RETURN", ordinal = 2)
@@ -78,11 +85,6 @@ public class HopperBlockEntityMixin extends BlockEntity implements SleepingBlock
         if (tickWrapper != null) {
             this.lithium$setSleepingTicker(tickWrapper.getWrapped());
             tickWrapper.callSetWrapped(SleepingBlockEntity.SLEEPING_BLOCK_ENTITY_TICKER);
-
-            // Set the last tick time to max value, so other hoppers transferring into this hopper will set it to 7gt
-            // cooldown. Then when waking up, we make sure to not tick this hopper in the same gametick.
-            // This makes the observable hopper cooldown not be different from vanilla.
-            this.tickedGameTime = Long.MAX_VALUE;
             return true;
         }
         return false;
@@ -92,15 +94,18 @@ public class HopperBlockEntityMixin extends BlockEntity implements SleepingBlock
             method = "setCooldown(I)V",
             at = @At("HEAD")
     )
-    private void wakeUpOnCooldownSet(int transferCooldown, CallbackInfo ci) {
-        if (transferCooldown == 7) {
-            if (this.tickedGameTime == Long.MAX_VALUE) {
-                this.sleepOnlyCurrentTick();
-            } else {
-                this.wakeUpNow();
-            }
-        } else if (transferCooldown > 0 && this.sleepingTicker != null) {
-            this.wakeUpNow();
+    private void wakeUpOnCooldownSet(int time, CallbackInfo ci) {
+        this.wakeUpNow();
+    }
+
+    @Inject(
+            method = "ejectItems",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/core/Direction;getOpposite()Lnet/minecraft/core/Direction;")
+    )
+    private static void updateTickedGameTimeOfReceivingSleepingHopper(CallbackInfoReturnable<Boolean> cir, @Local(name = "container") Container destination) {
+        if (destination instanceof HopperBlockEntity && destination instanceof SleepingBlockEntity sleepingBlockEntity) {
+            LastTickTimeTracker lastTickTimeProvider = (LastTickTimeTracker) sleepingBlockEntity.lithium$getTickWrapper();
+            ((HopperBlockEntityMixin) destination).tickedGameTime = lastTickTimeProvider.lithium$getLastTickTime();
         }
     }
 }
