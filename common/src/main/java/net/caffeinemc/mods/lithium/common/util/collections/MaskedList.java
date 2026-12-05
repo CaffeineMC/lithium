@@ -64,8 +64,12 @@ public class MaskedList<E> extends AbstractList<E> {
             @Override
             public E next() {
                 int index = this.cachedNext;
-                if (index == -1 && !this.hasNext()) {
-                    throw new NoSuchElementException();
+                if (index == -1) {
+                    if (!this.hasNext()) {
+                        throw new NoSuchElementException();
+                    } else {
+                        index = this.cachedNext;
+                    }
                 }
                 this.cachedNext = -1;
                 this.nextIndex = index + 1;
@@ -96,9 +100,8 @@ public class MaskedList<E> extends AbstractList<E> {
     public boolean add(E e) {
         Objects.requireNonNull(e, "MaskedList does not support null elements");
         int index = this.allElements.size();
-        int oldIndex = this.element2Index.put(e, index);
+        int oldIndex = this.element2Index.putIfAbsent(e, index);
         if (oldIndex != -1) {
-            this.element2Index.put(e, oldIndex);
             throw new IllegalStateException("MaskedList must not contain duplicates! Trying to add " + e + " but it is already present at index " + oldIndex + ". Current size: " + this.allElements.size());
         }
         this.allElements.add(e);
