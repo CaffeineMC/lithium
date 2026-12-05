@@ -9,14 +9,13 @@ import net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import util.TestUtils;
 
 import java.util.Random;
 
 public class JoinIsNotEmptyTest {
-
-    private static final boolean CAN_INVOKE_VANILLA_CODE = !TestUtils.IS_MIXIN_LOADED;
 
     private static final BitSetDiscreteVoxelShape FULL_CUBE_VOXELS;
     private static final VoxelShape LITHIUM_BLOCK;
@@ -61,9 +60,7 @@ public class JoinIsNotEmptyTest {
 
     @Test
     void testTouchingCubes() {
-        if (!CAN_INVOKE_VANILLA_CODE) {
-            return;
-        }
+        Assumptions.assumeFalse(TestUtils.IS_MIXIN_LOADED);
         TestUtils.forEachRandomPosition((Vec3 pos) -> {
             VoxelShape shape = Shapes.block().move(pos);
             VoxelShape shape2 = Shapes.block().move(1, 0, 0).move(pos);
@@ -83,9 +80,7 @@ public class JoinIsNotEmptyTest {
 
     @Test
     void testBarelyOverlappingCubes() {
-        if (!CAN_INVOKE_VANILLA_CODE) {
-            return;
-        }
+        Assumptions.assumeFalse(TestUtils.IS_MIXIN_LOADED);
         TestUtils.forEachRandomPosition((Vec3 pos) -> {
             VoxelShape shape = Shapes.block().move(pos);
             VoxelShape shape2 = Shapes.block().move(1 - 1e-7, 0, 0).move(pos);
@@ -100,9 +95,7 @@ public class JoinIsNotEmptyTest {
 
     @Test
     void testEqualCubes() {
-        if (!CAN_INVOKE_VANILLA_CODE) {
-            return;
-        }
+        Assumptions.assumeFalse(TestUtils.IS_MIXIN_LOADED);
         TestUtils.forEachRandomPosition((Vec3 pos) -> {
 
             VoxelShape shape = Shapes.block().move(pos);
@@ -117,9 +110,7 @@ public class JoinIsNotEmptyTest {
 
     @Test
     void testEqualCubes2() {
-        if (!CAN_INVOKE_VANILLA_CODE) {
-            return;
-        }
+        Assumptions.assumeFalse(TestUtils.IS_MIXIN_LOADED);
         TestUtils.forEachRandomPosition((Vec3 pos) -> {
 
             VoxelShape shape = Shapes.block().move(pos);
@@ -135,9 +126,7 @@ public class JoinIsNotEmptyTest {
 
     @Test
     void testAlmostEqualCubes() {
-        if (!CAN_INVOKE_VANILLA_CODE) {
-            return;
-        }
+        Assumptions.assumeFalse(TestUtils.IS_MIXIN_LOADED);
         TestUtils.forEachRandomPosition((Vec3 pos) -> {
 
             VoxelShape shape = Shapes.block().move(pos);
@@ -153,9 +142,7 @@ public class JoinIsNotEmptyTest {
 
     @Test
     void testAlmostEqualCubes2() {
-        if (!CAN_INVOKE_VANILLA_CODE) {
-            return;
-        }
+        Assumptions.assumeFalse(TestUtils.IS_MIXIN_LOADED);
         TestUtils.forEachRandomPosition((Vec3 pos) -> {
 
             VoxelShape shape = Shapes.block().move(pos);
@@ -171,9 +158,7 @@ public class JoinIsNotEmptyTest {
 
     @Test
     void testAlmostEqualCubes3() {
-        if (!CAN_INVOKE_VANILLA_CODE) {
-            return;
-        }
+        Assumptions.assumeFalse(TestUtils.IS_MIXIN_LOADED);
         TestUtils.forEachRandomPosition((Vec3 pos) -> {
 
             VoxelShape shape = Shapes.block().move(pos);
@@ -189,9 +174,7 @@ public class JoinIsNotEmptyTest {
 
     @Test
     void testAlmostEqualCubes4() {
-        if (!CAN_INVOKE_VANILLA_CODE) {
-            return;
-        }
+        Assumptions.assumeFalse(TestUtils.IS_MIXIN_LOADED);
         TestUtils.forEachRandomPosition((Vec3 pos) -> {
 
             VoxelShape shape = Shapes.block().move(pos);

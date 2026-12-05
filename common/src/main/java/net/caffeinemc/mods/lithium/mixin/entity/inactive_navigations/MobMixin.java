@@ -64,7 +64,7 @@ public abstract class MobMixin extends LivingEntity implements NavigatingEntity 
     @Override
     public void lithium$updateNavigationRegistration() {
         if (this.lithium$isRegisteredToWorld()) {
-            PathNavigation navigation = this.getNavigation();
+            PathNavigation navigation = this.getNavigation(); //TODO navigation used can change, as the controlling passenger of a vehicle can change based on many things, e.g. whether a saddle is equipped
             PathNavigation prevNavigation = this.registeredNavigation;
             if (prevNavigation != navigation) {
                 ((ServerWorldExtended) this.level()).lithium$setNavigationInactive((Mob) (Object) this);
