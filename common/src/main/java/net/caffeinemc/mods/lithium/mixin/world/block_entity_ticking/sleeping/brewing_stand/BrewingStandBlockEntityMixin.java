@@ -2,14 +2,13 @@ package net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.br
 
 import net.caffeinemc.mods.lithium.common.block.entity.SetChangedHandlingBlockEntity;
 import net.caffeinemc.mods.lithium.common.block.entity.SleepingBlockEntity;
-import net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.WrappedBlockEntityTickInvokerAccessor;
+import net.caffeinemc.mods.lithium.common.block.entity.TickingBlockEntityWrapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
-import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,33 +22,23 @@ public class BrewingStandBlockEntityMixin extends BlockEntity implements Sleepin
     @Shadow
     int brewTime;
 
-    private WrappedBlockEntityTickInvokerAccessor tickWrapper = null;
-    private TickingBlockEntity sleepingTicker = null;
+    private TickingBlockEntityWrapper tickWrapper = null;
 
     public BrewingStandBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
     @Override
-    public WrappedBlockEntityTickInvokerAccessor lithium$getTickWrapper() {
-        return tickWrapper;
+    public TickingBlockEntityWrapper lithium$getTickWrapper() {
+        return this.tickWrapper;
     }
 
     @Override
-    public void lithium$setTickWrapper(WrappedBlockEntityTickInvokerAccessor tickWrapper) {
+    public void lithium$setTickWrapper(TickingBlockEntityWrapper tickWrapper) {
         this.tickWrapper = tickWrapper;
-        this.lithium$setSleepingTicker(null);
     }
 
-    @Override
-    public TickingBlockEntity lithium$getSleepingTicker() {
-        return sleepingTicker;
-    }
 
-    @Override
-    public void lithium$setSleepingTicker(TickingBlockEntity sleepingTicker) {
-        this.sleepingTicker = sleepingTicker;
-    }
 
     @Inject(method = "serverTick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BrewingStandBlockEntity;)V", at = @At("HEAD"))
     private static void checkSleep(ServerLevel world, BlockPos pos, BlockState state, BrewingStandBlockEntity blockEntity, CallbackInfo ci) {
@@ -58,7 +47,7 @@ public class BrewingStandBlockEntityMixin extends BlockEntity implements Sleepin
 
     @Inject(method = "serverTick(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BrewingStandBlockEntity;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/BrewingStandBlockEntity;setChanged(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V"))
     private static void wakeUpOnMarkDirty(ServerLevel world, BlockPos pos, BlockState state, BrewingStandBlockEntity blockEntity, CallbackInfo ci) {
-        ((BrewingStandBlockEntityMixin) (Object) blockEntity).wakeUpNow();
+        ((BrewingStandBlockEntityMixin) (Object) blockEntity).lithium$stopSleeping();
     }
 
     private void checkSleep(BlockState state) {
@@ -69,15 +58,15 @@ public class BrewingStandBlockEntityMixin extends BlockEntity implements Sleepin
 
     @Inject(method = "loadAdditional", at = @At("RETURN"))
     private void wakeUpAfterFromTag(CallbackInfo ci) {
-        if (this.isSleeping() && this.level != null && !this.level.isClientSide()) {
-            this.wakeUpNow();
+        if (this.level != null && !this.level.isClientSide()) {
+            this.lithium$stopSleeping();
         }
     }
 
     @Override
     public void lithium$handleSetChanged() {
-        if (this.isSleeping() && this.level != null && !this.level.isClientSide()) {
-            this.wakeUpNow();
+        if (this.level != null && !this.level.isClientSide()) {
+            this.lithium$stopSleeping();
         }
     }
 }

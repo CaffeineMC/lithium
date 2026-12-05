@@ -704,7 +704,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
         this.insertStackListModCount = 0;
 
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
     }
 
@@ -741,7 +741,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
         this.extractStackListModCount = 0;
 
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
     }
 
@@ -763,7 +763,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
             return;
         }
         if (this instanceof SleepingBlockEntity thisSleepingBlockEntity) {
-            if (thisSleepingBlockEntity.isSleeping()) {
+            if (thisSleepingBlockEntity.lithium$isSleeping()) {
                 return;
             }
             if (!this.shouldCheckSleep) {
@@ -869,14 +869,14 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
     @Override
     public void lithium$handleInventoryContentModified(Container inventory) {
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
     }
 
     @Override
     public void lithium$handleInventoryRemoved(Container inventory) {
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
         if (inventory == this.insertBlockInventory) {
             this.invalidateBlockInsertionData();
@@ -892,7 +892,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
     @Override
     public boolean lithium$handleComparatorAdded(Container inventory) {
         if (inventory == this.extractBlockInventory && this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
             return true;
         }
         return false;
@@ -901,7 +901,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
     @Override
     public void lithium$handleEntityMovement(Object category) {
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
     }
 }

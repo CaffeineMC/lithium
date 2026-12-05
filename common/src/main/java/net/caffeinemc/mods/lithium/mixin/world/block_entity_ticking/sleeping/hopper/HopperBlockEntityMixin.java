@@ -1,9 +1,8 @@
 package net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.hopper;
 
 import com.llamalad7.mixinextras.sugar.Local;
-import net.caffeinemc.mods.lithium.common.block.entity.LastTickTimeTracker;
 import net.caffeinemc.mods.lithium.common.block.entity.SleepingBlockEntity;
-import net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.WrappedBlockEntityTickInvokerAccessor;
+import net.caffeinemc.mods.lithium.common.block.entity.TickingBlockEntityWrapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.Level;
@@ -11,7 +10,6 @@ import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
-import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -33,9 +31,7 @@ public class HopperBlockEntityMixin extends BlockEntity implements SleepingBlock
     private native boolean isOnCooldown();
 
     @Unique
-    private WrappedBlockEntityTickInvokerAccessor tickWrapper = null;
-    @Unique
-    private TickingBlockEntity sleepingTicker = null;
+    private TickingBlockEntityWrapper tickWrapper = null;
 
     @SuppressWarnings("DataFlowIssue")
     @Inject(
@@ -44,58 +40,33 @@ public class HopperBlockEntityMixin extends BlockEntity implements SleepingBlock
     )
     private static void sleepIfNoCooldownAndLocked(Level world, BlockPos pos, BlockState state, HopperBlockEntity blockEntity, BooleanSupplier booleanSupplier, CallbackInfoReturnable<Boolean> cir) {
         if (!((HopperBlockEntityMixin) (Object) blockEntity).isOnCooldown() &&
-                !((HopperBlockEntityMixin) (Object) blockEntity).isSleeping() &&
+                !((HopperBlockEntityMixin) (Object) blockEntity).lithium$isSleeping() &&
                 !state.getValue(HopperBlock.ENABLED)) {
             ((HopperBlockEntityMixin) (Object) blockEntity).lithium$startSleeping();
         }
     }
 
     @Override
-    public WrappedBlockEntityTickInvokerAccessor lithium$getTickWrapper() {
-        return tickWrapper;
+    public TickingBlockEntityWrapper lithium$getTickWrapper() {
+        return this.tickWrapper;
     }
 
     @Override
-    public void lithium$setTickWrapper(WrappedBlockEntityTickInvokerAccessor tickWrapper) {
+    public void lithium$setTickWrapper(TickingBlockEntityWrapper tickWrapper) {
         this.tickWrapper = tickWrapper;
-        this.lithium$setSleepingTicker(null);
-    }
-
-    @Override
-    public TickingBlockEntity lithium$getSleepingTicker() {
-        return sleepingTicker;
     }
 
     public HopperBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }
 
-    @Override
-    public void lithium$setSleepingTicker(TickingBlockEntity sleepingTicker) {
-        this.sleepingTicker = sleepingTicker;
-    }
-
-    @Override
-    public boolean lithium$startSleeping() {
-        if (this.isSleeping()) {
-            return false;
-        }
-
-        WrappedBlockEntityTickInvokerAccessor tickWrapper = this.lithium$getTickWrapper();
-        if (tickWrapper != null) {
-            this.lithium$setSleepingTicker(tickWrapper.getWrapped());
-            tickWrapper.callSetWrapped(SleepingBlockEntity.SLEEPING_BLOCK_ENTITY_TICKER);
-            return true;
-        }
-        return false;
-    }
 
     @Inject(
             method = "setCooldown(I)V",
             at = @At("HEAD")
     )
     private void wakeUpOnCooldownSet(int time, CallbackInfo ci) {
-        this.wakeUpNow();
+        this.lithium$stopSleeping();
     }
 
     @Inject(
@@ -104,7 +75,7 @@ public class HopperBlockEntityMixin extends BlockEntity implements SleepingBlock
     )
     private static void updateTickedGameTimeOfReceivingSleepingHopper(CallbackInfoReturnable<Boolean> cir, @Local(name = "container") Container destination) {
         if (destination instanceof HopperBlockEntity && destination instanceof SleepingBlockEntity sleepingBlockEntity) {
-            LastTickTimeTracker lastTickTimeProvider = (LastTickTimeTracker) sleepingBlockEntity.lithium$getTickWrapper();
+            TickingBlockEntityWrapper lastTickTimeProvider = (TickingBlockEntityWrapper) sleepingBlockEntity.lithium$getTickWrapper();
             ((HopperBlockEntityMixin) destination).tickedGameTime = lastTickTimeProvider.lithium$getLastTickTime();
         }
     }

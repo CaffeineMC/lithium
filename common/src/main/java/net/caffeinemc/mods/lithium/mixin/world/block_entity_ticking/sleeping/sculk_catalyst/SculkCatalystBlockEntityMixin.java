@@ -1,12 +1,11 @@
 package net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.sculk_catalyst;
 
 import net.caffeinemc.mods.lithium.common.block.entity.SleepingBlockEntity;
+import net.caffeinemc.mods.lithium.common.block.entity.TickingBlockEntityWrapper;
 import net.caffeinemc.mods.lithium.common.block.entity.sleeping_sculk.GameEventListenerWithCallback;
-import net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.WrappedBlockEntityTickInvokerAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.SculkCatalystBlockEntity;
-import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import org.spongepowered.asm.mixin.Final;
@@ -18,8 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SculkCatalystBlockEntity.class)
 public abstract class SculkCatalystBlockEntityMixin implements SleepingBlockEntity {
-    private WrappedBlockEntityTickInvokerAccessor tickWrapper = null;
-    private TickingBlockEntity sleepingTicker = null;
+    private TickingBlockEntityWrapper tickWrapper = null;
 
     @Shadow
     public abstract SculkCatalystBlockEntity.CatalystListener getListener();
@@ -29,29 +27,20 @@ public abstract class SculkCatalystBlockEntityMixin implements SleepingBlockEnti
     private SculkCatalystBlockEntity.CatalystListener catalystListener;
 
     @Override
-    public WrappedBlockEntityTickInvokerAccessor lithium$getTickWrapper() {
-        return tickWrapper;
+    public TickingBlockEntityWrapper lithium$getTickWrapper() {
+        return this.tickWrapper;
     }
 
     @Override
-    public void lithium$setTickWrapper(WrappedBlockEntityTickInvokerAccessor tickWrapper) {
+    public void lithium$setTickWrapper(TickingBlockEntityWrapper tickWrapper) {
         this.tickWrapper = tickWrapper;
-        this.lithium$setSleepingTicker(null);
     }
 
-    @Override
-    public TickingBlockEntity lithium$getSleepingTicker() {
-        return sleepingTicker;
-    }
 
-    @Override
-    public void lithium$setSleepingTicker(TickingBlockEntity sleepingTicker) {
-        this.sleepingTicker = sleepingTicker;
-    }
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void addCatalystListenerCallback(BlockPos blockPos, BlockState blockState, CallbackInfo ci) {
-        ((GameEventListenerWithCallback) this.catalystListener.getSculkSpreader()).lithium$setGameEventCallback(this::wakeUpNow);
+        ((GameEventListenerWithCallback) this.catalystListener.getSculkSpreader()).lithium$setGameEventCallback(this::lithium$stopSleeping);
     }
 
     @Inject(method = "serverTick", at = @At("RETURN"))
@@ -65,7 +54,7 @@ public abstract class SculkCatalystBlockEntityMixin implements SleepingBlockEnti
     @Inject(method = "loadAdditional", at=@At("RETURN"))
     private void wakeupIfLoadedWithData(ValueInput valueInput, CallbackInfo ci) {
         if (!this.getListener().getSculkSpreader().getCursors().isEmpty()) {
-            this.wakeUpNow();
+            this.lithium$stopSleeping();
         }
     }
 }
