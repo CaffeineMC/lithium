@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.*;
@@ -257,19 +258,15 @@ public class LevelChunkTicksMixin<T> {
         return list;
     }
 
-
     /**
      * @author 2No2Name
      * @reason use our datastructures
      */
-    @Overwrite
-    public void unpack(long time) {
-        if (this.pendingTicks != null) {
-            int i = -this.pendingTicks.size();
-            for (SavedTick<T> tick : this.pendingTicks) {
-                this.queueTick(tick.unpack(time, i++));
-            }
-        }
-        this.pendingTicks = null;
+    @Redirect(
+            method = "unpack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/ticks/LevelChunkTicks;scheduleUnchecked(Lnet/minecraft/world/ticks/ScheduledTick;)V")
+    )
+    public void unpack(LevelChunkTicks<T> instance, ScheduledTick<T> tick) {
+        //noinspection unchecked
+        ((LevelChunkTicksMixin<T>) (Object) instance).queueTick(tick);
     }
 }
