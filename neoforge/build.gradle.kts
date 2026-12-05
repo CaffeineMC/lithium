@@ -54,6 +54,13 @@ tasks.named<Copy>("processGametestResources") {
     into("build/resources/gametest")
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    filesMatching("META-INF/neoforge.mods.toml") {
+        expand(mapOf(
+                "version" to MOD_VERSION,
+                "mc_version_dependency" to MC_SUPPORTED_RANGE_NEOFORGE
+        ))
+    }
 }
 
 repositories {
@@ -99,15 +106,28 @@ neoForge {
         }
     }
 
+    val lithiumMod = mods.create("lithium") {
+        sourceSet(project.sourceSets.main.get())
+    }
+    val lithiumGameTestMod = mods.create("lithium_gametest") {
+        sourceSet(project.sourceSets.getByName("gametest"))
+    }
+
     runs {
         create("client") {
             client()
+            taskBefore(tasks.named("prepareClientRun"))
+            loadedMods.set(setOf(lithiumMod))
         }
         create("server") {
             server()
+            taskBefore(tasks.named("prepareServerRun"))
+            loadedMods.set(setOf(lithiumMod))
         }
         create("clientGameTest") {
             client()
+            taskBefore(tasks.named("prepareClientGameTestRun"))
+            loadedMods.set(setOf(lithiumMod, lithiumGameTestMod))
             gameDirectory.set(file("run/gametestClient"))
 
             sourceSet = sourceSets.getByName("gametest")
@@ -116,18 +136,13 @@ neoForge {
         }
         create("gameTest") {
             type = "gameTestServer"
+            taskBefore(tasks.named("prepareGameTestRun"))
+            loadedMods.set(setOf(lithiumMod, lithiumGameTestMod))
             gameDirectory.set(file("run/gametestServer"))
 
             sourceSet = sourceSets.getByName("gametest")
             systemProperty("neoforge.enabledGameTestNamespaces", "lithium-gametest")
             environment("LITHIUM_GAMETEST_RESOURCES", project.parent!!.findProject(":common")!!.projectDir.absolutePath + "/src/gametest/resources")
-        }
-    }
-
-    mods {
-        create("lithium") {
-            sourceSet(project.sourceSets.main.get())
-            sourceSet(project.sourceSets.getByName("gametest"))
         }
     }
 }
