@@ -51,7 +51,7 @@ public abstract class MapItemSavedDataMixin extends SavedData {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/saveddata/maps/MapItemSavedData;setDecorationsDirty()V")
     )
     private boolean hasRemovedAny(MapItemSavedData instance, @Local(name = "decoration") MapDecoration decoration) {
-        return decoration != null;
+        return decoration != null; //TODO this has the side effect of delayed packets due to the internal tick++ mod 5 counter
     }
 
     //Start of: Avoid removing player holders if they would be recreated immediately, causing excess packets.

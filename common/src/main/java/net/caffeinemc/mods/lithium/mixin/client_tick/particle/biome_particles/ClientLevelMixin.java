@@ -28,6 +28,10 @@ public abstract class ClientLevelMixin extends Level {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;isCollisionShapeFullBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z")
     )
     private boolean evaluateChanceEarly(BlockState instance, BlockGetter blockGetter, BlockPos blockPos) {
+        //TODO: future or non-vanilla biomes that have multiple ambient biome particle types (currently vanilla has 1
+        // per biome at most) will have the effect that the probability is evaluated together, creating a correlation
+        // that leads to a weird visual effect. E.g. if all particles have the same maximum chance,
+        // they will always spawn together.
         float maximumParticleChance = Float.intBitsToFloat(SharedFields.MAXIMUM_BIOME_PARTICLE_CHANCE.get());
         return this.random.nextFloat() > maximumParticleChance || instance.isCollisionShapeFullBlock(blockGetter, blockPos);
     }

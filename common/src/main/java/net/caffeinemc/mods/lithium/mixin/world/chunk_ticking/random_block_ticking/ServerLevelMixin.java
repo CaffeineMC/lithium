@@ -89,6 +89,8 @@ public abstract class ServerLevelMixin extends Level implements ServerEntityGett
     private int getRandomBlockIndex() {
         this.randValue = this.randValue * 3 + 1013904223;
         int r = this.randValue >> 2;
+        //TODO vanilla has interesting randomness patterns, since it uses the lower bits as well. e.g. hitting x = 0 twice in a row is impossible in vanilla.
+        // This mixin breaks those patterns
         r = HashCommon.mix(r); //Avoid weird randomness patterns introduced by comparison of randomBlockIndex < randomTickableBlocksCount
         return r & 0xfff;
     }
