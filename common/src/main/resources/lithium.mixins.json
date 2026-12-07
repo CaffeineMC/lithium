@@ -137,7 +137,6 @@
     "entity.equipment_tracking.enchantment_ticking.LivingEntityMixin",
     "entity.equipment_tracking.equipment_changes.LivingEntityMixin",
     "entity.fast_elytra_check.LivingEntityMixin",
-    "entity.fast_powder_snow_check.LivingEntityMixin",
     "entity.fast_retrieval.EntitySectionStorageMixin",
     "entity.framed_maps.MapItemSavedData$HoldingPlayerMixin",
     "entity.framed_maps.MapItemSavedDataMixin",
