@@ -3,7 +3,7 @@ package net.caffeinemc.mods.lithium.mixin.world.chunk_access;
 import net.caffeinemc.mods.lithium.common.world.ChunkLoadTricks;
 import net.caffeinemc.mods.lithium.common.world.chunk.ChunkHolderExtended;
 import net.minecraft.server.level.*;
-import net.minecraft.util.Util;
+import net.minecraft.util.DevUtil;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -149,7 +149,7 @@ public abstract class ServerChunkCacheMixin {
 
                 // Vanilla: If the holder is still not available, we need to fail now... something is wrong.
                 if (this.chunkAbsent(holder, level)) {
-                    throw Util.pauseInIde(new IllegalStateException("No chunk holder after ticket has been added"));
+                    throw DevUtil.pauseInIde(new IllegalStateException("No chunk holder after ticket has been added"));
                 }
             } else {
                 //Vanilla: Use UNLOADED_FUTURE. Lithium: Just return null immediately.

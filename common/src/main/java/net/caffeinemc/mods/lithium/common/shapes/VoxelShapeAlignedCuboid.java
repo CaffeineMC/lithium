@@ -177,7 +177,7 @@ public class VoxelShapeAlignedCuboid extends VoxelShapeSimpleCube {
      */
     @SuppressWarnings("JavadocReference")
     private static int findIndex(double coord, int segments) {
-        return Mth.clamp(Mth.floor(coord * (double) segments), -1, segments);
+        return Math.clamp(Mth.floor(coord * (double) segments), -1, segments);
     }
 
     protected int getXSegments() {

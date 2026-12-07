@@ -143,7 +143,7 @@ public abstract class FlowingFluidMixin {
             if (this.canMaybePassThrough(world, pos, state, onlyPossibleFlowDirection, onlyBlockPos, onlyBlockState, onlyFluidState)) {
                 FluidState targetNewFluidState = this.getNewLiquid(world, onlyBlockPos, onlyBlockState);
                 if (canHoldSpecificFluid(world, onlyBlockPos, onlyBlockState, targetNewFluidState.getType())) {
-                    if (onlyFluidState.canBeReplacedWith(world, onlyBlockPos, targetNewFluidState.getType(), onlyPossibleFlowDirection)) {
+                    if (onlyFluidState.canBeReplacedWith(world, onlyBlockPos, targetNewFluidState, onlyPossibleFlowDirection)) {
                         flowResultByDirection.put(onlyPossibleFlowDirection, targetNewFluidState);
                     }
                 }
@@ -167,7 +167,7 @@ public abstract class FlowingFluidMixin {
      */
     @Overwrite
     public boolean isWaterHole(BlockGetter world, BlockPos pos, BlockState state, BlockPos fromPos, BlockState fromState) {
-        return (fromState.getFluidState().getType().isSame((Fluid) (Object) this) || canHoldFluid(world, fromPos, fromState, this.getFlowing())) && canPassThroughWall(Direction.DOWN, world, pos, state, fromPos, fromState);
+        return (fromState.getFluidState().is((Fluid) (Object) this) || canHoldFluid(world, fromPos, fromState, this.getFlowing())) && canPassThroughWall(Direction.DOWN, world, pos, state, fromPos, fromState);
     }
 
     @Unique
@@ -225,7 +225,7 @@ public abstract class FlowingFluidMixin {
                 FluidState targetNewFluidState = this.getNewLiquid(world, flowTargetPos, targetBlockState);
                 if (canHoldSpecificFluid(world, flowTargetPos, targetBlockState, targetNewFluidState.getType())) {//Store the resulting fluid state for each direction, remove later if no closest hole access in this direction.
                     // 1.21.2+ Specialty: Only add the direction if the fluid can replace the other fluid. If it cannot, it still counts for the hole search though.
-                    if (targetBlockState.getFluidState().canBeReplacedWith(world, flowTargetPos, targetNewFluidState.getType(), flowDirection)) {
+                    if (targetBlockState.getFluidState().canBeReplacedWith(world, flowTargetPos, targetNewFluidState, flowDirection)) {
                         flowResultByDirection.put(flowDirection, targetNewFluidState);
                     }
 
