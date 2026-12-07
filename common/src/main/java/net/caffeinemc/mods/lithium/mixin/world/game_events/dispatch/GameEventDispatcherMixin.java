@@ -1,8 +1,10 @@
 package net.caffeinemc.mods.lithium.mixin.world.game_events.dispatch;
 
+import com.llamalad7.mixinextras.expression.Definition;
+import com.llamalad7.mixinextras.expression.Expression;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import net.caffeinemc.mods.lithium.common.util.ChunkConstants;
 import net.caffeinemc.mods.lithium.common.world.LithiumData;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerChunkCache;
@@ -35,8 +37,17 @@ public class GameEventDispatcherMixin {
                     target = "Lnet/minecraft/server/level/ServerChunkCache;getChunkNow(II)Lnet/minecraft/world/level/chunk/LevelChunk;"
             )
     )
-    private LevelChunk doNotGetChunk(ServerChunkCache instance, int chunkX, int chunkZ) {
-        return ChunkConstants.DUMMY_CHUNK;
+    private LevelChunk getNull(ServerChunkCache instance, int chunkX, int chunkZ) {
+        return null;
+    }
+
+    @Definition(id = "chunk", local = @Local(type = ChunkAccess.class, name = "chunk"))
+    @Expression("chunk != null")
+    @ModifyExpressionValue(
+            method = "post", at = @At("MIXINEXTRAS:EXPRESSION")
+    )
+    private boolean getTrue(boolean original) {
+        return true;
     }
 
     @Redirect(
