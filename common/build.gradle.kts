@@ -2,7 +2,7 @@
 plugins {
     id("java")
     id("idea")
-    id("net.fabricmc.fabric-loom") version ("1.17-SNAPSHOT")
+    id("net.fabricmc.fabric-loom") version ("1.19-SNAPSHOT")
 }
 
 val MINECRAFT_COMPILE_VERSION: String by rootProject.extra
@@ -43,7 +43,7 @@ dependencies {
     // example usage:
     //    addDependentFabricModule("fabric-block-view-api-v2")
 
-    compileOnly("net.caffeinemc:mixin-config-plugin:1.0-SNAPSHOT")
+    compileOnly("net.caffeinemc:mixin-config-plugin:1.0")
 }
 
 sourceSets {

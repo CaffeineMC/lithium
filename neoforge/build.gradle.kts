@@ -4,7 +4,7 @@ plugins {
     id("idea")
     id("net.neoforged.moddev") version "2.0.147"
     id("java")
-    id("net.caffeinemc.mixin-config-plugin") version ("1.0-SNAPSHOT")
+    id("net.caffeinemc.mixin-config-plugin") version ("1.0")
 }
 
 val MINECRAFT_COMPILE_VERSION: String by rootProject.extra
@@ -162,7 +162,7 @@ tasks.named("compileTestJava").configure {
 }
 
 dependencies {
-    compileOnly("net.caffeinemc:mixin-config-plugin:1.0-SNAPSHOT")
+    compileOnly("net.caffeinemc:mixin-config-plugin:1.0")
     //In case of fabric-api dependencies, consider using forgified-fabric-api:
 //    includeDep("org.sinytra.forgified-fabric-api:fabric-block-view-api-v2:1.0.10+9afaaf8c19")
 }

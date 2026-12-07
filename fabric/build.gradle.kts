@@ -3,8 +3,8 @@ import me.modmuss50.mpp.ReleaseType
 plugins {
     id("java")
     id("idea")
-    id("net.fabricmc.fabric-loom") version ("1.17-SNAPSHOT")
-    id("net.caffeinemc.mixin-config-plugin") version ("1.0-SNAPSHOT")
+    id("net.fabricmc.fabric-loom") version ("1.19-SNAPSHOT")
+    id("net.caffeinemc.mixin-config-plugin") version ("1.0")
 }
 
 val MINECRAFT_COMPILE_VERSION: String by rootProject.extra
@@ -69,7 +69,7 @@ dependencies {
 
     implementation("com.google.code.findbugs:jsr305:3.0.1")
 
-    compileOnly("net.caffeinemc:mixin-config-plugin:1.0-SNAPSHOT")
+    compileOnly("net.caffeinemc:mixin-config-plugin:1.0")
 
     testImplementation("net.fabricmc:fabric-loader-junit:${FABRIC_LOADER_VERSION}")
 }
