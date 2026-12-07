@@ -6,8 +6,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.entity.EntityTickList;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EntityTickList.class)
 public class EntityTickListMixin {
@@ -24,11 +26,12 @@ public class EntityTickListMixin {
      * @author 2No2Name
      * @reason avoid slow iteration, allocate instead
      */
-    @Overwrite
-    private void ensureActiveIsNotIterated() {
-        if (this.iterated == this.active) {
+    @Inject(method = "ensureActiveIsNotIterated", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;clear()V"), cancellable = true)
+    private void useCloneInstead(CallbackInfo ci) {
+        if (this.iterated == this.active && this.active instanceof Int2ObjectLinkedOpenHashMap<Entity> map) {
             this.passive = this.active;
-            this.active = ((Int2ObjectLinkedOpenHashMap<Entity>) this.active).clone();
+            this.active = map.clone();
+            ci.cancel();
         }
     }
 }
