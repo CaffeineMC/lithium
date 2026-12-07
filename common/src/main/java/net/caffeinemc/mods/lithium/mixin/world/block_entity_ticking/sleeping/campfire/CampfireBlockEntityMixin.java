@@ -22,8 +22,8 @@ public class CampfireBlockEntityMixin extends BlockEntity implements SleepingBlo
 
     private TickingBlockEntityWrapper tickWrapper = null;
 
-    public CampfireBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public CampfireBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
     @Override

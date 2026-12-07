@@ -17,8 +17,8 @@ public abstract class LivingEntityMixin extends Entity implements MaybeInLevelOb
     @Final
     protected EntityEquipment equipment;
 
-    public LivingEntityMixin(EntityType<?> entityType, Level level) {
-        super(entityType, level);
+    public LivingEntityMixin(EntityType<?> type, Level level) {
+        super(type, level);
     }
 
     @Override

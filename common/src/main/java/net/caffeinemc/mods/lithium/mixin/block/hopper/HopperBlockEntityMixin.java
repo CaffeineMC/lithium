@@ -52,8 +52,8 @@ import static net.minecraft.world.level.block.entity.HopperBlockEntity.getItemsA
 @Mixin(value = HopperBlockEntity.class, priority = 950)
 public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopper, UpdateReceiver, LithiumInventory, InventoryChangeListener, SectionedEntityMovementListener {
 
-    public HopperBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public HopperBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
     @Shadow

@@ -28,8 +28,8 @@ public abstract class RemoveBlockGoalMixin extends MoveToBlockGoal implements Li
     private static final BiPredicate<ChunkAccess, BlockPos.MutableBlockPos> IS_VALID_TARGET_ABOVE_BIPREDICATE =
             RemoveBlockGoalMixin::lithium$isValidTargetAbove;
 
-    public RemoveBlockGoalMixin(PathfinderMob pathfinderMob, double d, int i) {
-        super(pathfinderMob, d, i);
+    public RemoveBlockGoalMixin(PathfinderMob mob, double speedModifier, int searchRange) {
+        super(mob, speedModifier, searchRange);
     }
 
     @Redirect(method = "canUse",

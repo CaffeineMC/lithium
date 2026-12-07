@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Mob.class)
 public abstract class MobMixin extends LivingEntity {
-    protected MobMixin(EntityType<? extends LivingEntity> entityType, Level level) {
-        super(entityType, level);
+    protected MobMixin(EntityType<? extends LivingEntity> type, Level level) {
+        super(type, level);
     }
 
     @ModifyExpressionValue(

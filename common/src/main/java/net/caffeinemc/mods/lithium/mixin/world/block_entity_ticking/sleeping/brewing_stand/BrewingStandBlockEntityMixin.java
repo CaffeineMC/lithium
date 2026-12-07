@@ -24,8 +24,8 @@ public class BrewingStandBlockEntityMixin extends BlockEntity implements Sleepin
 
     private TickingBlockEntityWrapper tickWrapper = null;
 
-    public BrewingStandBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public BrewingStandBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
     @Override

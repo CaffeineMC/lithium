@@ -19,8 +19,8 @@ import java.util.function.Predicate;
 
 @Mixin(GolemRandomStrollInVillageGoal.class)
 public abstract class GolemRandomStrollInVillageGoalMixin extends RandomStrollGoal {
-    public GolemRandomStrollInVillageGoalMixin(PathfinderMob mob, double speed) {
-        super(mob, speed);
+    public GolemRandomStrollInVillageGoalMixin(PathfinderMob mob, double speedModifier) {
+        super(mob, speedModifier);
     }
 
     @Shadow

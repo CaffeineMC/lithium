@@ -56,8 +56,8 @@ public class HopperBlockEntityMixin extends BlockEntity implements SleepingBlock
         this.tickWrapper = tickWrapper;
     }
 
-    public HopperBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public HopperBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
 

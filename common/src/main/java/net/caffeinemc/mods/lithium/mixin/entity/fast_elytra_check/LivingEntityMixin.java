@@ -19,8 +19,8 @@ public abstract class LivingEntityMixin extends Entity {
     @Shadow
     public abstract boolean isFallFlying();
 
-    public LivingEntityMixin(EntityType<?> type, Level world) {
-        super(type, world);
+    public LivingEntityMixin(EntityType<?> type, Level level) {
+        super(type, level);
     }
 
     @Inject(

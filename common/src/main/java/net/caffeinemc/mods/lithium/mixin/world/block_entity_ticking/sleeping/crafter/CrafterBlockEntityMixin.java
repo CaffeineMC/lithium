@@ -24,8 +24,8 @@ public class CrafterBlockEntityMixin extends BlockEntity implements SleepingBloc
     @Unique
     private TickingBlockEntityWrapper tickWrapper = null;
 
-    public CrafterBlockEntityMixin(BlockEntityType<?> blockEntityType, BlockPos blockPos, BlockState blockState) {
-        super(blockEntityType, blockPos, blockState);
+    public CrafterBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
     @Override

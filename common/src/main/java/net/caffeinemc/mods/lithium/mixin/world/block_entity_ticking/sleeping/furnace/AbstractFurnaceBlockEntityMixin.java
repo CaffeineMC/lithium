@@ -29,8 +29,8 @@ public abstract class AbstractFurnaceBlockEntityMixin extends BlockEntity implem
     @Unique
     private TickingBlockEntityWrapper tickWrapper = null;
 
-    public AbstractFurnaceBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public AbstractFurnaceBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
     @Override

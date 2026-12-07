@@ -25,8 +25,8 @@ public abstract class AgeableMobMixin extends LivingEntity {
     @Shadow
     public abstract boolean isBaby();
 
-    protected AgeableMobMixin(EntityType<? extends LivingEntity> entityType, Level world) {
-        super(entityType, world);
+    protected AgeableMobMixin(EntityType<? extends LivingEntity> type, Level level) {
+        super(type, level);
     }
 
 

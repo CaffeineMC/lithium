@@ -20,8 +20,8 @@ public abstract class MobMixin extends LivingEntity implements NavigatingEntity 
     @Unique
     private PathNavigation registeredNavigation;
 
-    protected MobMixin(EntityType<? extends LivingEntity> entityType, Level level) {
-        super(entityType, level);
+    protected MobMixin(EntityType<? extends LivingEntity> type, Level level) {
+        super(type, level);
     }
 
 

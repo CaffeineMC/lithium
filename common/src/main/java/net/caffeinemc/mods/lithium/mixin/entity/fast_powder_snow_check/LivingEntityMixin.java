@@ -20,8 +20,8 @@ public abstract class LivingEntityMixin extends Entity {
     @Shadow
     public abstract @Nullable AttributeInstance getAttribute(Holder<Attribute> attribute);
 
-    public LivingEntityMixin(EntityType<?> type, Level world) {
-        super(type, world);
+    public LivingEntityMixin(EntityType<?> type, Level level) {
+        super(type, level);
     }
 
     @Redirect(

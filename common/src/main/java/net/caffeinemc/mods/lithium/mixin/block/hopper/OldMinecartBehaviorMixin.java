@@ -19,8 +19,8 @@ public abstract class OldMinecartBehaviorMixin extends MinecartBehavior {
     private Vec3 beforeMoveOnRailPos;
     private int beforeMoveOnRailNotificationMask;
 
-    protected OldMinecartBehaviorMixin(AbstractMinecart abstractMinecart) {
-        super(abstractMinecart);
+    protected OldMinecartBehaviorMixin(AbstractMinecart minecart) {
+        super(minecart);
     }
 
     @Inject(
