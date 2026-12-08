@@ -16,7 +16,7 @@ val MC_SUPPORTED_RANGE_NEOFORGE by extra { "[26.4, 26.5)" } // e.g. "[26.1, 26.2
 val MC_PUBLISHING_MIN_VERSION by extra { "26.4" } // Minimum mc version for mod publish plugin, format: https://modmuss50.github.io/mod-publish-plugin/platforms/modrinth/
 val MC_PUBLISHING_MAX_VERSION by extra { "26.4" } //Inclusive maximum mc version for mod publish plugin
 
-val NEOFORGE_VERSION by extra { "26.3.0.23-beta" }
+val NEOFORGE_VERSION by extra { "26.4.0.0-beta" }
 val FABRIC_LOADER_VERSION by extra { "0.20.1" }
 val FABRIC_API_VERSION by extra { "0.169.2+26.4" }
 
