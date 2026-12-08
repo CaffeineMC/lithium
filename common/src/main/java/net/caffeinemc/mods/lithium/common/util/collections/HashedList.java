@@ -1,31 +1,41 @@
 package net.caffeinemc.mods.lithium.common.util.collections;
 
-import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.function.Function;
 
 /**
- * Wraps a {@link List} with a hash table which provides O(1) lookups for {@link Collection#contains(Object)}. The type
- * contained by this list must use reference-equality semantics.
+ * Wraps a {@link List} and keeps a hash table for O(1) lookups by mapped key.
  */
 @SuppressWarnings("SuspiciousMethodCalls")
-public class HashedReferenceList<T> implements List<T> {
-    private final ReferenceArrayList<T> list;
-    private final Reference2IntOpenHashMap<T> counter;
+public class HashedList<T, U> implements List<T> {
+    private final ObjectArrayList<T> list;
+    private final Function<T, U> keyFunction;
+    private final Object2IntOpenHashMap<U> keyCounts;
 
-    public HashedReferenceList(Collection<T> list) {
-        this.list = new ReferenceArrayList<>();
+    /**
+     * @param list        initial elements
+     * @param keyFunction must preserve equality a.equals(b) => (f(a)).equals(f(b))
+     */
+    public HashedList(Collection<T> list, Function<T, U> keyFunction) {
+        this.list = new ObjectArrayList<>();
         this.list.addAll(list);
 
-        this.counter = new Reference2IntOpenHashMap<>();
-        this.counter.defaultReturnValue(0);
+        this.keyFunction = keyFunction;
+        this.keyCounts = new Object2IntOpenHashMap<>();
+        this.keyCounts.defaultReturnValue(0);
 
         for (T obj : this.list) {
-            this.counter.addTo(obj, 1);
+            this.keyCounts.addTo(this.keyFunction.apply(obj), 1);
         }
+    }
+
+    public <E> boolean containsMappedKey(E value) {
+        return this.keyCounts.containsKey(value);
     }
 
     @Override
@@ -40,7 +50,7 @@ public class HashedReferenceList<T> implements List<T> {
 
     @Override
     public boolean contains(Object o) {
-        return this.counter.containsKey(o);
+        return this.list.contains(o);
     }
 
     @Override
@@ -60,66 +70,82 @@ public class HashedReferenceList<T> implements List<T> {
 
     @Override
     public boolean add(T t) {
-        this.trackReferenceAdded(t);
+        this.trackObjectAdded(t);
 
         return this.list.add(t);
     }
 
     @Override
     public boolean remove(Object o) {
-        this.trackReferenceRemoved(o);
-
-        return this.list.remove(o);
+        boolean remove = this.list.remove(o);
+        if (remove) {
+            this.trackObjectRemoved(o);
+        }
+        return remove;
     }
 
     @Override
     public boolean containsAll(Collection<?> c) {
-        for (Object obj : c) {
-            if (!this.counter.containsKey(obj)) {
-                return false;
-            }
-        }
-
-        return true;
+        return this.list.containsAll(c);
     }
 
     @Override
     public boolean addAll(Collection<? extends T> c) {
         for (T obj : c) {
-            this.trackReferenceAdded(obj);
+            this.trackObjectAdded(obj);
         }
 
+        //Hoping this never throws
         return this.list.addAll(c);
     }
 
     @Override
     public boolean addAll(int index, Collection<? extends T> c) {
-        for (T obj : c) {
-            this.trackReferenceAdded(obj);
+        if (index < 0 || index > size()) {
+            throw new IndexOutOfBoundsException(index);
         }
-
+        for (T obj : c) {
+            this.trackObjectAdded(obj);
+        }
+        //Hoping this never throws
         return this.list.addAll(index, c);
     }
 
     @Override
     public boolean removeAll(@NotNull Collection<?> c) {
-        if (this.size() >= 2 && c.size() > 4 && c instanceof List) {
-            //HashReferenceList uses reference equality, so using ReferenceOpenHashSet is fine
-            c = new ReferenceOpenHashSet<>(c);
+        if (c == this) {
+            boolean wasEmpty = this.isEmpty();
+            this.clear();
+            return !wasEmpty;
         }
-        this.counter.keySet().removeAll(c);
-        return this.list.removeAll(c);
+        if (this.size() >= 4 && c.size() > 4 && c instanceof List) {
+            c = new ObjectOpenHashSet<>(c);
+        }
+        try {
+            return this.list.removeAll(c);
+        } finally {
+            this.rebuildKeyCounts();
+        }
     }
 
     @Override
     public boolean retainAll(@NotNull Collection<?> c) {
-        this.counter.keySet().retainAll(c);
-        return this.list.retainAll(c);
+        if (c == this) {
+            return false;
+        }
+        if (this.size() >= 4 && c.size() > 4 && c instanceof List) {
+            c = new ObjectOpenHashSet<>(c);
+        }
+        try {
+            return this.list.retainAll(c);
+        } finally {
+            this.rebuildKeyCounts();
+        }
     }
 
     @Override
     public void clear() {
-        this.counter.clear();
+        this.keyCounts.clear();
         this.list.clear();
     }
 
@@ -132,9 +158,9 @@ public class HashedReferenceList<T> implements List<T> {
     public T set(int index, T element) {
         T prev = this.list.set(index, element);
 
-        if (prev != element) {
-            this.trackReferenceRemoved(prev);
-            this.trackReferenceAdded(element);
+        if (!Objects.equals(prev, element)) {
+            this.trackObjectRemoved(prev);
+            this.trackObjectAdded(element);
         }
 
         return prev;
@@ -142,16 +168,15 @@ public class HashedReferenceList<T> implements List<T> {
 
     @Override
     public void add(int index, T element) {
-        this.trackReferenceAdded(element);
-
         this.list.add(index, element);
+        this.trackObjectAdded(element);
     }
 
     @Override
     public T remove(int index) {
         T prev = this.list.remove(index);
 
-        this.trackReferenceRemoved(prev);
+        this.trackObjectRemoved(prev);
 
         return prev;
     }
@@ -174,7 +199,7 @@ public class HashedReferenceList<T> implements List<T> {
     @Override
     public ListIterator<T> listIterator(int index) {
         return new ListIterator<>() {
-            private final ListIterator<T> inner = HashedReferenceList.this.list.listIterator(index);
+            private final ListIterator<T> inner = HashedList.this.list.listIterator(index);
             private T lastReturned;
 
             @Override
@@ -210,7 +235,7 @@ public class HashedReferenceList<T> implements List<T> {
             @Override
             public void remove() {
                 this.inner.remove();
-                HashedReferenceList.this.trackReferenceRemoved(this.lastReturned);
+                HashedList.this.trackObjectRemoved(this.lastReturned);
                 this.lastReturned = null;
             }
 
@@ -219,8 +244,8 @@ public class HashedReferenceList<T> implements List<T> {
                 T prev = this.lastReturned;
                 this.inner.set(t);
                 if (prev != t) {
-                    HashedReferenceList.this.trackReferenceRemoved(prev);
-                    HashedReferenceList.this.trackReferenceAdded(t);
+                    HashedList.this.trackObjectRemoved(prev);
+                    HashedList.this.trackObjectAdded(t);
                 }
                 this.lastReturned = t;
             }
@@ -228,7 +253,7 @@ public class HashedReferenceList<T> implements List<T> {
             @Override
             public void add(T t) {
                 this.inner.add(t);
-                HashedReferenceList.this.trackReferenceAdded(t);
+                HashedList.this.trackObjectAdded(t);
                 this.lastReturned = null;
             }
         };
@@ -252,8 +277,8 @@ public class HashedReferenceList<T> implements List<T> {
             public T set(int index, T element) {
                 T previous = subList.set(index, element);
                 if (previous != element) {
-                    HashedReferenceList.this.trackReferenceRemoved(previous);
-                    HashedReferenceList.this.trackReferenceAdded(element);
+                    HashedList.this.trackObjectRemoved(previous);
+                    HashedList.this.trackObjectAdded(element);
                 }
                 return previous;
             }
@@ -261,27 +286,44 @@ public class HashedReferenceList<T> implements List<T> {
             @Override
             public void add(int index, T element) {
                 subList.add(index, element);
-                HashedReferenceList.this.trackReferenceAdded(element);
+                HashedList.this.trackObjectAdded(element);
             }
 
             @Override
             public T remove(int index) {
                 T removed = subList.remove(index);
-                HashedReferenceList.this.trackReferenceRemoved(removed);
+                HashedList.this.trackObjectRemoved(removed);
                 return removed;
             }
         };
     }
 
-    private void trackReferenceAdded(T t) {
-        this.counter.addTo(t, 1);
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof HashedList<?, ?> hl ? this.list.equals(hl.list) : this.list.equals(obj);
     }
 
-    @SuppressWarnings("unchecked")
-    private void trackReferenceRemoved(Object o) {
-        if (this.counter.addTo((T) o, -1) <= 1) {
-            this.counter.removeInt(o);
+    @Override
+    public int hashCode() {
+        return this.list.hashCode();
+    }
+
+    private void trackObjectAdded(T t) {
+        this.keyCounts.addTo(this.keyFunction.apply(t), 1);
+    }
+
+    private void rebuildKeyCounts() {
+        this.keyCounts.clear();
+        for (T obj : this.list) {
+            this.keyCounts.addTo(this.keyFunction.apply(obj), 1);
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private void trackObjectRemoved(Object o) {
+        U key = this.keyFunction.apply((T) o);
+        if (this.keyCounts.addTo(key, -1) <= 1) {
+            this.keyCounts.removeInt(key);
+        }
+    }
 }
