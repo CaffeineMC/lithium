@@ -99,7 +99,7 @@ tasks.register("lithiumPublish") {
         "both" -> {
             dependsOn(tasks.build, ":fabric:publishMods", ":neoforge:publishMods")
         }
-        "fabric", "forge" -> {
+        "fabric", "neoforge" -> {
             dependsOn("${platform}:build", "${platform}:publish", "${platform}:publishMods")
         }
         else -> {
