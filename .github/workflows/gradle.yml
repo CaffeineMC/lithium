@@ -44,6 +44,6 @@ jobs:
                     if [ "$experimental" = "true" ]; then
                       echo "mixin.experimental=true" > "$server"/run/gametestServer/config/lithium.properties
                     fi
-                    ./gradlew runGameTest"
+                    ./gradlew runGameTest
                   done
                 done

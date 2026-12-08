@@ -290,29 +290,31 @@ publishMods {
     modLoaders.add("fabric")
     modLoaders.add("quilt")
 
-    if (publishToCurseforge) {
-        curseforge {
-            accessToken = providers.environmentVariable("CURSEFORGE_API_KEY")
-            projectId = "360438"
-            minecraftVersionRange {
-                start = "$MC_PUBLISHING_MIN_VERSION"
-                end = "$MC_PUBLISHING_MAX_VERSION"
+    try {
+        if (publishToCurseforge) {
+            curseforge {
+                accessToken = providers.environmentVariable("CURSEFORGE_API_KEY")
+                projectId = "360438"
+                minecraftVersionRange {
+                    start = "$MC_PUBLISHING_MIN_VERSION"
+                    end = "$MC_PUBLISHING_MAX_VERSION"
+                }
+                displayName = "Lithium $mcDisplayVersionLithiumVersion for Fabric"
+                client = true
+                server = true
             }
-            displayName = "Lithium $mcDisplayVersionLithiumVersion for Fabric"
-            client = true
-            server = true
         }
-    }
-
-    if (publishToModrinth) {
-        modrinth {
-            accessToken = providers.environmentVariable("MODRINTH_API_KEY")
-            projectId = "gvQqBUqZ"
-            minecraftVersionRange {
-                start = "$MC_PUBLISHING_MIN_VERSION"
-                end = "$MC_PUBLISHING_MAX_VERSION"
+    } finally {
+        if (publishToModrinth) {
+            modrinth {
+                accessToken = providers.environmentVariable("MODRINTH_API_KEY")
+                projectId = "gvQqBUqZ"
+                minecraftVersionRange {
+                    start = "$MC_PUBLISHING_MIN_VERSION"
+                    end = "$MC_PUBLISHING_MAX_VERSION"
+                }
+                displayName = "Lithium $MOD_VERSION for Fabric"
             }
-            displayName = "Lithium $MOD_VERSION for Fabric"
         }
     }
 }
