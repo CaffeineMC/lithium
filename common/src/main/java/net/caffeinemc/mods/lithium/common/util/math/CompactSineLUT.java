@@ -53,14 +53,18 @@ public class CompactSineLUT {
     public static void init() {
     }
 
-    // [VanillaCopy] MathHelper#sin(float)
+    // [VanillaCopy] Mth#sin(double)
     public static float sin(double d) {
-        return lookup((int) (long) (d * 10430.378350470453) & 0xFFFF);
+        return d >= 0.0
+                ? lookup((int) (long) (Math.abs(d) * 10430.378350470453 + 0.5) & 0xFFFF)
+                : -lookup((int) (long) (-d * 10430.378350470453 + 0.5) & 0xFFFF);
     }
 
-    // [VanillaCopy] MathHelper#cos(float)
+    // [VanillaCopy] Mth#cos(double)
     public static float cos(double d) {
-        return lookup((int) (long) (d * 10430.378350470453 + 16384.0) & 0xFFFF);
+        return d >= 0.0
+                ? lookup((int) (long) (d * 10430.378350470453 + 16384.0 + 0.5) & 0xFFFF)
+                : lookup((int) (long) (-d * 10430.378350470453 + 16384.0 + 0.5) & 0xFFFF);
     }
 
     private static float lookup(int index) {
