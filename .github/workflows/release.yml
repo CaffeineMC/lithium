@@ -93,7 +93,17 @@ jobs:
         run: |
           release_tag="mc${{ env.MINECRAFT_COMPILE_VERSION }}-${{ env.MOD_VERSION }}"
           if gh release view "$release_tag" >/dev/null 2>&1; then
-            gh release upload "$release_tag" build/libs/*.jar LICENSE.md
+            existing_assets=$(gh release view "$release_tag" --json assets --jq '.assets[].name')
+            files_to_upload=()
+            for file in build/libs/*.jar LICENSE.md; do
+              asset_name=$(basename "$file")
+              if ! grep -Fxq -- "$asset_name" <<< "$existing_assets"; then
+                files_to_upload+=("$file")
+              fi
+            done
+            if [ "${#files_to_upload[@]}" -gt 0 ]; then
+              gh release upload "$release_tag" "${files_to_upload[@]}"
+            fi
           else
             gh release create "$release_tag" \
               --title="${{ env.RELEASE_NAME }}" \
