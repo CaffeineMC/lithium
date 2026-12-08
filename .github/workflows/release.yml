@@ -91,13 +91,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create mc${{ env.MINECRAFT_COMPILE_VERSION }}-${{ env.MOD_VERSION }} \
-            --title="${{ env.RELEASE_NAME }}" \
-            --notes-file=CHANGELOG.md \
-            --target=${{ github.ref_name }} \
-            --draft=false \
-            --prerelease=${{ inputs.releaseType != 'stable' }} \
-            build/libs/*.jar LICENSE.md
+          release_tag="mc${{ env.MINECRAFT_COMPILE_VERSION }}-${{ env.MOD_VERSION }}"
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            gh release upload "$release_tag" build/libs/*.jar LICENSE.md
+          else
+            gh release create "$release_tag" \
+              --title="${{ env.RELEASE_NAME }}" \
+              --notes-file=CHANGELOG.md \
+              --target=${{ github.ref_name }} \
+              --draft=false \
+              --prerelease=${{ inputs.releaseType != 'stable' }} \
+              build/libs/*.jar LICENSE.md
+          fi
 
       - name: Publish to Modrinth and Curseforge
         env:
