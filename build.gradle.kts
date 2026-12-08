@@ -21,7 +21,7 @@ val FABRIC_LOADER_VERSION by extra { "0.20.1" }
 val FABRIC_API_VERSION by extra { "0.169.2+26.4" }
 
 // https://semver.org/
-val MOD_VERSION by extra { "0.27.0" }
+val MOD_VERSION by extra { "0.27.0-beta.1" }
 
 // This value can be set to null to disable Parchment.
 val PARCHMENT_VERSION by extra { null }
