@@ -70,10 +70,6 @@ sourceSets {
     }
 }
 
-tasks.withType<JavaCompile>().configureEach {
-    enabled = false
-}
-
 
 tasks.named<Copy>("processGametestResources") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
