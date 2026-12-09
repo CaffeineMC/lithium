@@ -254,6 +254,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
             ItemStack itemStack = fromStackList.get(fromSlot);
             if (!itemStack.isEmpty() && canTakeItemFromContainer(to, from, itemStack, fromSlot, Direction.DOWN)) {
                 int originalCount = itemStack.getCount();
+
                 //calling removeStack is necessary due to its side effects (markDirty in LootableContainerBlockEntity)
                 ItemStack takenItem = from.removeItem(fromSlot, 1);
                 assert !takenItem.isEmpty();
@@ -269,10 +270,8 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
                 if (originalCount == 1) {
                     from.setItem(fromSlot, itemStack);
                 }
+                fromStackList.rollbackModCount(2, fromSlot);
             }
-            //TODO failed extraction attempts e.g. from hopper minecart or from a second hopper under a double chest will increase modCount.
-            // This causes downstream optimizations to constantly assume the inventory changed.
-            // One way to approach this would be artificially decreasing the mod count for each item above by 2.
         }
         hopperBlockEntity.myModCountAtLastExtract = hopperStackList.getModCount();
         if (fromStackList != null) {
@@ -384,7 +383,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
             if (inventory != this.extractInventory || this.extractStackList != extractInventoryStackList) {
                 //not caching the inventory (NO_BLOCK_INVENTORY prevents it)
                 //make change counting on the entity inventory possible, without caching it as block inventory
-                this.cacheExtractLithiumInventory(optimizedInventory);
+                this.cacheExtractLithiumInventory(optimizedInventory); //TODO Check whether this actually works correctly with all other mixins
             }
         }
         return inventory;

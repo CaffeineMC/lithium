@@ -187,4 +187,13 @@ public class LithiumDoubleStackList extends LithiumStackList {
     public void lithium$notifyCount(ItemStack stack, int index, int newCount) {
         throw new UnsupportedOperationException("Call lithium$notifyCount() on the inventory halves only!");
     }
+
+    @Override
+    public void rollbackModCount(int amount, int slot) {
+        if (slot >= this.first.size()) {
+            this.second.rollbackModCount(amount, slot - this.first.size());
+        } else {
+            this.first.rollbackModCount(amount, slot);
+        }
+    }
 }

@@ -296,4 +296,17 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
 
         this.changed();
     }
+
+    /**
+     * Without this method, failed extraction attempts e.g. from hopper minecart or from a second hopper under a double
+     * chest will increase modCount.
+     * This causes downstream optimizations to constantly assume the inventory changed, even though the inventory
+     * was restored to its previous state.
+     *
+     * @param amount amount to subtract from mod count
+     * @param slot index of affected slot
+     */
+    public void rollbackModCount(int amount, int slot) {
+        this.modCount -= amount;
+    }
 }
