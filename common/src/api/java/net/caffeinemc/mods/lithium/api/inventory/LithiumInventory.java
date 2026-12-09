@@ -1,5 +1,6 @@
 package net.caffeinemc.mods.lithium.api.inventory;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.Container;
 import net.minecraft.world.RandomizableContainer;
@@ -24,6 +25,11 @@ import net.minecraft.world.item.ItemStack;
  * same type would work fine (changing the acceptance condition only happens when changing the inventory contents here).
  * However, an inventory which accepts an item only if a certain block is near its position will need to signal this
  * change to hoppers by calling {@link LithiumDefaultedList#changedInteractionConditions()}.
+ * <p>
+ * All classes implementing LithiumInventory must not override {@link Container#canTakeItem(Container, int, ItemStack)},
+ * as this would make the cached comparator update patterns depend on the hopper that interacts with it. The best
+ * alternative is implementing {@link net.minecraft.world.WorldlyContainer#canTakeItemThroughFace(int, ItemStack, Direction)},
+ * which does not depend on the hopper.
  *
  * @author 2No2Name
  */

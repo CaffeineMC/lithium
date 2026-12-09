@@ -69,60 +69,122 @@ public class HopperHelper {
         return false;
     }
 
-    private static int calculateReducedSignalStrength(float contentWeight, int inventorySize, int inventoryMaxCountPerStack, int numOccupiedSlots, int itemStackCount, int itemStackMaxCount) {
-        //contentWeight adaption can include rounding error for non-power of 2 max stack sizes, which do not exist in vanilla anyways
-        int maxStackSize = Math.min(inventoryMaxCountPerStack, itemStackMaxCount);
-        int newNumOccupiedSlots = numOccupiedSlots - (itemStackCount == 1 ? 1 : 0);
-        float newContentWeight = contentWeight - (1f / (float) maxStackSize);
-        newContentWeight /= (float) inventorySize;
-        return Mth.floor(newContentWeight * 14.0F) + (newNumOccupiedSlots > 0 ? 1 : 0);
-    }
-
-    public static ComparatorUpdatePattern determineComparatorUpdatePattern(Container from, LithiumStackList fromStackList, @Nullable CompoundContainer parentInventory, @Nullable LithiumDoubleStackList parentStackList) {
+    public static ComparatorUpdatePattern determineComparatorUpdatePattern(Container from, LithiumStackList fromStackList, @Nullable CompoundContainer parentInventory, @Nullable LithiumDoubleStackList parentStackList, int slotOffset) {
+        if (((parentInventory == null) != (parentStackList == null)) || ((slotOffset != 0) && (parentInventory == null))) {
+            throw new IllegalArgumentException();
+        }
         if ((from instanceof HopperBlockEntity) || !(from instanceof BaseContainerBlockEntity)) {
             return ComparatorUpdatePattern.NO_UPDATE;
         }
 
         Container measuredContainer = parentInventory != null ? parentInventory : from;
-        LithiumStackList measuredStackList = parentStackList != null ? parentStackList : fromStackList;
-        //calculate the signal strength of the inventory, but also keep the content weight variable
-        float contentWeight = 0f;
-        int numOccupiedSlots = 0;
+        int containerSize = measuredContainer.getContainerSize();
 
-        for (int j = 0; j < measuredContainer.getContainerSize(); ++j) {
-            ItemStack itemStack = measuredStackList.get(j);
-            if (!itemStack.isEmpty()) {
-                int maxStackSize = Math.min(measuredContainer.getMaxStackSize(), itemStack.getMaxStackSize());
-                contentWeight += itemStack.getCount() / (float) maxStackSize;
-                ++numOccupiedSlots;
-            }
-        }
-        float f = contentWeight;
-        f /= (float) measuredContainer.getContainerSize();
-        int originalSignalStrength = Mth.floor(f * 14.0F) + (numOccupiedSlots > 0 ? 1 : 0);
-        //TODO as non-power of two max stack sizes can exist via components, this calculation needs a fallback or change.
+        LithiumStackList measuredStackList = parentInventory != null ? parentStackList : fromStackList;
 
-        ComparatorUpdatePattern updatePattern = ComparatorUpdatePattern.NO_UPDATE;
-        //check the signal strength change when failing to extract from each slot
-        int[] availableSlots = from instanceof WorldlyContainer ? ((WorldlyContainer) from).getSlotsForFace(Direction.DOWN) : null;
-        WorldlyContainer sidedInventory = from instanceof WorldlyContainer ? (WorldlyContainer) from : null;
-        int fromSize = availableSlots != null ? availableSlots.length : from.getContainerSize();
-        for (int i = 0; i < fromSize; i++) {
-            int fromSlot = availableSlots != null ? availableSlots[i] : i;
-            ItemStack itemStack = fromStackList.get(fromSlot);
-            if (!itemStack.isEmpty() && (sidedInventory == null || sidedInventory.canTakeItemThroughFace(fromSlot, itemStack, Direction.DOWN))) {
-                int newSignalStrength = calculateReducedSignalStrength(contentWeight, measuredContainer.getContainerSize(), measuredContainer.getMaxStackSize(), numOccupiedSlots, itemStack.getCount(), itemStack.getMaxStackSize());
-                if (newSignalStrength != originalSignalStrength) {
-                    updatePattern = updatePattern.thenDecrementUpdateIncrementUpdate();
-                } else {
-                    updatePattern = updatePattern.thenUpdate();
+        float weightSum = 0.0F;
+
+        WorldlyContainer sidedInventory = measuredContainer instanceof WorldlyContainer s ? s : null;
+        int[] availableSlots = measuredContainer instanceof WorldlyContainer ? ((WorldlyContainer) measuredContainer).getSlotsForFace(Direction.DOWN) : null;
+
+        //Add other half of double inventory here.
+        if (parentInventory != null) {
+            //There should be no sided double inventories, but this code supports it anyway.
+            int inventoryEnd = slotOffset;
+            int limit = availableSlots != null ? availableSlots.length : inventoryEnd;
+            for (int i = 0; i < limit; i++) {
+                int fromSlot = availableSlots != null ? availableSlots[i] : i;
+                if (fromSlot >= inventoryEnd) {
+                    continue;
                 }
-                if (!updatePattern.isChainable()) {
-                    break; //if the pattern is indistinguishable from all extensions of the pattern, stop iterating
+                ItemStack itemStack = parentInventory.getItem(fromSlot);
+                if (!itemStack.isEmpty()) {
+                    weightSum += itemStack.getCount() / (float) parentInventory.getMaxStackSize(itemStack);
                 }
             }
         }
-        return updatePattern;
+
+
+        float minReducedWeightSum = Float.MAX_VALUE;
+        float firstSlotReducedWeightSum = weightSum;
+        boolean hasSeenExtractableStack = false;
+
+        {
+            int inventoryStart = slotOffset;
+            int inventoryEnd = slotOffset + from.getContainerSize();
+            int start = availableSlots != null ? 0 : inventoryStart;
+            int limit = availableSlots != null ? availableSlots.length : inventoryEnd;
+            for (int i = start; i < limit; i++) {
+                int fromSlot = availableSlots != null ? availableSlots[i] : i;
+                if (fromSlot < inventoryStart || fromSlot >= inventoryEnd) {
+                    continue;
+                }
+                ItemStack itemStack = measuredContainer.getItem(fromSlot);
+                if (!itemStack.isEmpty()) {
+                    int stackLimit = measuredContainer.getMaxStackSize(itemStack);
+                    float stackWeight = itemStack.getCount() / (float) stackLimit;
+                    if (canTakeItem(itemStack, measuredContainer, fromSlot, sidedInventory)) {
+                        float reducedStackWeight = (itemStack.getCount() - 1) / (float) stackLimit;
+                        float slotReducedWeightSum = weightSum + reducedStackWeight;
+                        minReducedWeightSum = Math.min(minReducedWeightSum + stackWeight, slotReducedWeightSum);
+                        firstSlotReducedWeightSum += hasSeenExtractableStack ? stackWeight : reducedStackWeight;
+                        hasSeenExtractableStack = true;
+
+                    } else {
+                        firstSlotReducedWeightSum += stackWeight;
+                        minReducedWeightSum += stackWeight;
+                    }
+                    weightSum = weightSum + stackWeight;
+                }
+            }
+        }
+
+        if (!hasSeenExtractableStack) {
+            // All stacks empty
+            return ComparatorUpdatePattern.NO_UPDATE;
+        }
+
+        //Add other half of double inventory here.
+        if (parentInventory != null) {
+            //There should be no sided double inventories, but this code supports it anyway.
+            int inventoryStart = slotOffset + from.getContainerSize();
+            int start = availableSlots != null ? 0 : inventoryStart;
+            int limit = availableSlots != null ? availableSlots.length : parentInventory.getContainerSize();
+            for (int i = start; i < limit; i++) {
+                int fromSlot = availableSlots != null ? availableSlots[i] : i;
+                if (fromSlot < inventoryStart) {
+                    continue;
+                }
+                ItemStack itemStack = parentInventory.getItem(fromSlot);
+                if (!itemStack.isEmpty()) {
+                    float stackWeight = itemStack.getCount() / (float) parentInventory.getMaxStackSize(itemStack);
+                    weightSum += stackWeight;
+                    minReducedWeightSum += stackWeight;
+                    firstSlotReducedWeightSum += stackWeight;
+                }
+            }
+        }
+
+        int signalStrength = Mth.lerpDiscrete(weightSum / containerSize, 0, 15);
+        int reducedSignalStrength = Mth.lerpDiscrete(minReducedWeightSum / containerSize, 0, 15);
+        int firstSlotReducedSignalStrength = Mth.lerpDiscrete(firstSlotReducedWeightSum / containerSize, 0, 15);
+
+        if (reducedSignalStrength == signalStrength) {
+            // No changes in signal strength when removing any item
+            return ComparatorUpdatePattern.UPDATE;
+        } else if (firstSlotReducedSignalStrength == reducedSignalStrength) {
+            // Reduction in first nonempty slot
+            return ComparatorUpdatePattern.DECREMENT_UPDATE_INCREMENT_UPDATE;
+        } else {
+            // Reduction in not the first nonempty slot but in another slot
+            return ComparatorUpdatePattern.UPDATE_DECREMENT_UPDATE_INCREMENT_UPDATE;
+        }
+    }
+
+    private static boolean canTakeItem(ItemStack itemStack, Container measuredContainer, int fromSlot, WorldlyContainer sidedInventory) {
+        return !itemStack.isEmpty() &&
+//                measuredContainer.canTakeItem(hopper, fromSlot, itemStack) && //All Containers implementing LithiumInventory will always return true on this call.
+                (sidedInventory == null || sidedInventory.canTakeItemThroughFace(fromSlot, itemStack, Direction.DOWN));
     }
 
     public static Container replaceDoubleInventory(Container blockInventory) {

@@ -114,10 +114,10 @@ public class LithiumDoubleStackList extends LithiumStackList {
     }
 
     @Override
-    public void runComparatorUpdatePatternOnFailedExtract(Container thisInventory, @Nullable LithiumDoubleStackList parentStackList, @Nullable CompoundContainer parentInventory) {
+    public void runComparatorUpdatePatternOnFailedExtract(Container thisInventory, @Nullable LithiumDoubleStackList parentStackList, @Nullable CompoundContainer parentInventory, int slotOffset) {
         if (thisInventory instanceof CompoundContainer thisDoubleInventory) {
-            this.first.runComparatorUpdatePatternOnFailedExtract(((CompoundContainerAccessor) thisInventory).getFirst(), this, thisDoubleInventory);
-            this.second.runComparatorUpdatePatternOnFailedExtract(((CompoundContainerAccessor) thisInventory).getSecond(), this, thisDoubleInventory);
+            this.first.runComparatorUpdatePatternOnFailedExtract(((CompoundContainerAccessor) thisInventory).getFirst(), this, thisDoubleInventory, slotOffset);
+            this.second.runComparatorUpdatePatternOnFailedExtract(((CompoundContainerAccessor) thisInventory).getSecond(), this, thisDoubleInventory, slotOffset + this.first.size());
         }
     }
 

@@ -228,10 +228,10 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     }
 
 
-    public void runComparatorUpdatePatternOnFailedExtract(Container thisInventory, @Nullable LithiumDoubleStackList parentStackList, @Nullable CompoundContainer parentInventory) {
+    public void runComparatorUpdatePatternOnFailedExtract(Container thisInventory, @Nullable LithiumDoubleStackList parentStackList, @Nullable CompoundContainer parentInventory, int slotOffset) {
         if (thisInventory instanceof BlockEntity) {
             if (this.cachedComparatorUpdatePattern == null) {
-                this.cachedComparatorUpdatePattern = HopperHelper.determineComparatorUpdatePattern(thisInventory, this, parentInventory, parentStackList);
+                this.cachedComparatorUpdatePattern = HopperHelper.determineComparatorUpdatePattern(thisInventory, this, parentInventory, parentStackList, slotOffset);
             }
             LithiumStackList topLevelStackList = parentStackList != null ? parentStackList : this;
             this.cachedComparatorUpdatePattern.apply((BlockEntity) thisInventory, topLevelStackList);
@@ -254,7 +254,6 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     public void changedInteractionConditions() {
         this.changed();
     }
-
 
     /**
      * Links the stack list to the corresponding block entity to propagate the next inventory change

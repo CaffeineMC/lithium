@@ -239,7 +239,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
         if (hopperStackList.getModCount() == hopperBlockEntity.myModCountAtLastExtract) {
             if (fromStackList.getModCount() == hopperBlockEntity.extractStackListModCount) {
                 if (!(from instanceof ComparatorTracker comparatorTracker) || comparatorTracker.lithium$hasAnyComparatorNearby()) {
-                    fromStackList.runComparatorUpdatePatternOnFailedExtract(from, null, null);
+                    fromStackList.runComparatorUpdatePatternOnFailedExtract(from, null, null, 0);
                 }
                 cir.setReturnValue(false);
                 return;
