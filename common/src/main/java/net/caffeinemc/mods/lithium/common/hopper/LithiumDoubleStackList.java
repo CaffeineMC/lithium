@@ -168,6 +168,16 @@ public class LithiumDoubleStackList extends LithiumStackList {
     }
 
     @Override
+    public boolean isFull() {
+        return this.first.isFull() && this.second.isFull();
+    }
+
+    @Override
+    public boolean isFullExact() {
+        return this.first.isFullExact() && this.second.isFullExact();
+    }
+
+    @Override
     public void changedInteractionConditions() {
         this.first.changedInteractionConditions();
         this.second.changedInteractionConditions();

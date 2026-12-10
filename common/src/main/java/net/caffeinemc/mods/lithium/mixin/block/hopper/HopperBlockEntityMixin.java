@@ -173,7 +173,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
 
 
         //noinspection ConstantConditions
-        if (!(hopperBlockEntity.insertInventory == insertInventory && hopperBlockEntity.insertStackList.getFullSlots() == hopperBlockEntity.insertStackList.size())) {
+        if (!(hopperBlockEntity.insertInventory == insertInventory && hopperBlockEntity.insertStackList.isFull())) {
             Direction fromDirection = hopperBlockEntity.facing.getOpposite();
             int size = hopperStackList.size();
             for (int i = 0; i < size; ++i) {
@@ -290,7 +290,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
     private static boolean lithiumHopperIsFull(HopperBlockEntity hopperBlockEntity) {
         //noinspection ConstantConditions
         LithiumStackList lithiumStackList = InventoryHelper.getLithiumStackList((HopperBlockEntityMixin) (Object) hopperBlockEntity);
-        return lithiumStackList.getFullSlots() == lithiumStackList.size();
+        return lithiumStackList.isFullExact();
     }
 
     @Redirect(
@@ -778,7 +778,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
 
                 LithiumStackList thisStackList = InventoryHelper.getLithiumStackList(this);
 
-                if (this.extractionMode != HopperCachingState.BlockInventory.BLOCK_STATE && thisStackList.getFullSlots() != thisStackList.size()) {
+                if (this.extractionMode != HopperCachingState.BlockInventory.BLOCK_STATE && !thisStackList.isFullExact()) {
                     if (this.extractionMode == HopperCachingState.BlockInventory.REMOVAL_TRACKING_BLOCK_ENTITY) {
                         Container blockInventory = this.extractBlockInventory;
                         if (this.extractStackList != null &&

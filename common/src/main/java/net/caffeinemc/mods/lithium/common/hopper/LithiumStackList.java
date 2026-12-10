@@ -14,6 +14,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.BitSet;
+
 public class LithiumStackList extends NonNullList<ItemStack> implements LithiumDefaultedList, ChangeSubscriber.CountChangeSubscriber<ItemStack> {
     final int maxCountPerStack;
 
@@ -25,6 +27,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     private long modCount;
     private int occupiedSlots;
     private int fullSlots;
+    private BitSet itemStacksOverLimit; //Overstacked items are not "full" according to vanilla logic, so they need to be accounted for separately
 
     LithiumDoubleStackList parent; //only used for double chests
 
@@ -140,11 +143,29 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
             }
 
             this.occupiedSlots += (previous.isEmpty() ? 1 : 0) - (element.isEmpty() ? 1 : 0);
-            this.fullSlots += (element.getCount() >= element.getMaxStackSize() ? 1 : 0) - (previous.getCount() >= previous.getMaxStackSize() ? 1 : 0);
+            int count = element.getCount();
+            int maxStackSize = element.getMaxStackSize();
+            this.fullSlots += (count >= maxStackSize ? 1 : 0) - (previous.getCount() >= previous.getMaxStackSize() ? 1 : 0);
+
+            boolean isOverLimit = count > maxStackSize;
+            if (isOverLimit || this.itemStacksOverLimit != null) {
+                this.updateItemStacksOverLimit(index, isOverLimit);
+            }
+
             this.changed();
         }
 
         return previous;
+    }
+
+    private void updateItemStacksOverLimit(int index, boolean isOverLimit) {
+        if (this.itemStacksOverLimit == null) {
+            this.itemStacksOverLimit = new BitSet();
+        }
+        this.itemStacksOverLimit.set(index, isOverLimit);
+        if (!isOverLimit && this.itemStacksOverLimit.isEmpty()) {
+            this.itemStacksOverLimit = null;
+        }
     }
 
     @Override
@@ -248,6 +269,14 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
 
     public int getFullSlots() {
         return this.fullSlots;
+    }
+
+    public boolean isFull() {
+        return this.fullSlots == this.size();
+    }
+
+    public boolean isFullExact() {
+        return this.isFull() && this.itemStacksOverLimit == null;
     }
 
     @Override
