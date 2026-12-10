@@ -89,6 +89,7 @@ public final class VicinityCache {
     public void remove() {
         if (this.tracker != null) {
             this.tracker.unregister();
+            this.tracker = null;
         }
     }
 
