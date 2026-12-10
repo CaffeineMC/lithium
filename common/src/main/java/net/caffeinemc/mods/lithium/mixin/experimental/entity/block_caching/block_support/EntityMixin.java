@@ -63,6 +63,7 @@ public abstract class EntityMixin implements VicinityCacheProvider, LithiumEntit
         if (bc.isTracking()) {
             bc.setCanSkipSupportingBlockSearch(true);
             if (pos.isPresent() && this.getGravity() > 0D) {
+                //TODO if the search included dynamic blocks like powder snow, either don't cache or invalidate (would require custom code for each dynamic block...)
                 bc.cacheSupportingBlockState(this.level().getBlockState(pos.get()));
             }
         }

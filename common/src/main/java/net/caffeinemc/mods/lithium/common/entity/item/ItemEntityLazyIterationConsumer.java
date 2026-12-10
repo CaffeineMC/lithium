@@ -65,6 +65,7 @@ public class ItemEntityLazyIterationConsumer implements AbortableIterationConsum
      * Here the number of items transferred between the two item entities is calculated after
      * the two item entities have been determined to be mergeable.
      */
+    //TODO multiple LLM users reported something is wrong here
     private static int predictReceivedItemCount(ItemEntity thisEntity, ItemStack thisStack, int adjustedStackCount, ItemEntity otherEntity) {
         ItemStack otherStack;
         if (Objects.equals(((ItemEntityAccessor) thisEntity).lithium$getOwner(), ((ItemEntityAccessor) otherEntity).lithium$getOwner())

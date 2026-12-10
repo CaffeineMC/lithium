@@ -55,7 +55,7 @@ public abstract class EntitySectionMixin<T extends EntityAccess> implements Clim
         int j = 0;
         while (entityIterator.hasNext()) {
             Entity entity = (Entity) entityIterator.next();
-            if (entity.getBoundingBox().intersects(box) && !entity.isSpectator() && entity != except && !(entity instanceof EnderDragon)) {
+            if (entity.getBoundingBox().intersects(box) && !entity.isSpectator() && entity != except && !(entity instanceof EnderDragon)) { //TODO excluding ender dragon is wrong according to LLM because cramming uses count and not true pushability (reported by Minzbaer).
                 i++;
                 if (entityPushablePredicate.test(entity)) { //This predicate has side effects, might cause BlockCachingEntity to cache block and update its visibility
                     j++;
