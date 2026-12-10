@@ -267,10 +267,6 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
         return this.occupiedSlots;
     }
 
-    public int getFullSlots() {
-        return this.fullSlots;
-    }
-
     public boolean isFull() {
         return this.fullSlots == this.size();
     }
