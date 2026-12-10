@@ -82,23 +82,24 @@ public abstract class EntityMixin implements VicinityCacheProvider {
                 for (int x = minX; x <= maxX; x++) {
                     blockPos.set(x, y, z);
                     BlockState blockState = world.getBlockState(blockPos);
-                    if (!blockState.isAir() && blockState.isSuffocating(this.level, blockPos)) {
+                    if (!blockState.isAir()) {
                         //We must never cache suffocation with shulker boxes, as they can change suffocation behavior without block state changes and the block listening system therefore does not detect these changes.
                         if (shouldCache && blockState.is(BlockTags.SHULKER_BOXES)) {
                             shouldCache = false;
                         }
-
-                        if (suffocationShape == null) {
-                            suffocationShape = Shapes.create(new AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));
-                        }
-                        if (Shapes.joinIsNotEmpty(blockState.getCollisionShape(this.level, blockPos).
-                                        move(blockPos.getX(), blockPos.getY(), blockPos.getZ()),
-                                suffocationShape, BooleanOp.AND)) {
-                            if (shouldCache) {
-                                bc.setCachedIsSuffocating(true);
+                        if (blockState.isSuffocating(this.level, blockPos)) {
+                            if (suffocationShape == null) {
+                                suffocationShape = Shapes.create(new AABB(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));
                             }
-                            cir.setReturnValue(true);
-                            return;
+                            if (Shapes.joinIsNotEmpty(blockState.getCollisionShape(this.level, blockPos).
+                                            move(blockPos.getX(), blockPos.getY(), blockPos.getZ()),
+                                    suffocationShape, BooleanOp.AND)) {
+                                if (shouldCache) {
+                                    bc.setCachedIsSuffocating(true);
+                                }
+                                cir.setReturnValue(true);
+                                return;
+                            }
                         }
                     }
                 }
