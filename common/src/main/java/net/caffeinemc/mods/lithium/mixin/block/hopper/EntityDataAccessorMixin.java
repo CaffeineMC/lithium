@@ -31,7 +31,7 @@ public class EntityDataAccessorMixin {
     private void updateEntityTrackerEngine(CompoundTag nbt, CallbackInfo ci) {
         Entity entity = this.entity;
         if (entity instanceof ItemEntity) {
-            ((EntityAccessor) entity).getChangeListener().onMove();
+            ((EntityAccessor) entity).getChangeListener().onMove(); //TODO find a way that is clean and works for /item command as well
         }
     }
 }

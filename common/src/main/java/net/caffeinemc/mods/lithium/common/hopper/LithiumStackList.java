@@ -274,6 +274,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     @Override
     public void lithium$notify(@Nullable ItemStack publisher, int subscriberData) {
         //Item component changes: LithiumStackList does not care about this
+        //TODO: It should care, a command editing a component can cause a hopper transfer to work, because previously different stacks now match
     }
 
     @Override
