@@ -3,7 +3,7 @@ package net.caffeinemc.mods.lithium.mixin.world.chunk_access;
 import net.caffeinemc.mods.lithium.common.world.ChunkLoadTricks;
 import net.caffeinemc.mods.lithium.common.world.chunk.ChunkHolderExtended;
 import net.minecraft.server.level.*;
-import net.minecraft.util.Util;
+import net.minecraft.util.DevUtil;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -21,8 +21,8 @@ import java.util.function.BooleanSupplier;
  * in Minecraft 1.13+.
  * - Scanning the recent request cache is made faster through doing a single linear integer scan. This works through
  * encoding the request's position and status level into a single integer.
- * - Chunk tickets are only created during cache-misses if they were not already created this tick. This prevents the
- * creation of duplicate tickets which would only be immediately discarded after an expensive lookup and sort.
+ * - Chunk tickets are only created during cache-misses if a ticket with sufficient level was not already created
+ *   this tick. This prevents duplicate tickets which would only be discarded after an expensive lookup and sort.
  * - Lambdas are replaced where possible to use simple if-else logic, avoiding allocations and variable captures.
  * - The chunk retrieval logic does not try to begin executing other tasks while blocked unless the future isn't
  * already complete.
@@ -149,16 +149,16 @@ public abstract class ServerChunkCacheMixin {
 
                 // Vanilla: If the holder is still not available, we need to fail now... something is wrong.
                 if (this.chunkAbsent(holder, level)) {
-                    throw Util.pauseInIde(new IllegalStateException("No chunk holder after ticket has been added"));
+                    throw DevUtil.pauseInIde(new IllegalStateException("No chunk holder after ticket has been added"));
                 }
             } else {
                 //Vanilla: Use UNLOADED_FUTURE. Lithium: Just return null immediately.
                 // The holder is absent, and we weren't asked to create anything, so return null
                 return null;
             }
-        } else if (create && ((ChunkHolderExtended) holder).lithium$updateLastAccessTime(this.time)) {
+        } else if (create && ((ChunkHolderExtended) holder).lithium$updateLastAccessTime(this.time, level)) {
             // Vanilla: Always create the ticket.
-            // Lithium: Only create a new chunk ticket if one hasn't already been submitted this tick
+            // Lithium: Only create a new chunk ticket if one hasn't already been submitted this tick with sufficient level.
             // This maintains vanilla behavior (preventing chunks from being immediately unloaded) while also
             // eliminating the cost of submitting a ticket for most chunk fetches
             this.createChunkLoadTicket(x, z, level);

@@ -64,6 +64,13 @@ public class MaskedList<E> extends AbstractList<E> {
             @Override
             public E next() {
                 int index = this.cachedNext;
+                if (index == -1) {
+                    if (!this.hasNext()) {
+                        throw new NoSuchElementException();
+                    } else {
+                        index = this.cachedNext;
+                    }
+                }
                 this.cachedNext = -1;
                 this.nextIndex = index + 1;
                 return MaskedList.this.allElements.get(index);
@@ -91,12 +98,15 @@ public class MaskedList<E> extends AbstractList<E> {
 
     @Override
     public boolean add(E e) {
-        int oldIndex = this.element2Index.put(e, this.allElements.size());
+        Objects.requireNonNull(e, "MaskedList does not support null elements");
+        int index = this.allElements.size();
+        int oldIndex = this.element2Index.putIfAbsent(e, index);
         if (oldIndex != -1) {
             throw new IllegalStateException("MaskedList must not contain duplicates! Trying to add " + e + " but it is already present at index " + oldIndex + ". Current size: " + this.allElements.size());
         }
-        this.visibleMask.set(this.allElements.size(), this.defaultVisibility);
-        return this.allElements.add(e);
+        this.allElements.add(e);
+        this.visibleMask.set(index, this.defaultVisibility);
+        return true;
     }
 
     @Override
@@ -118,6 +128,9 @@ public class MaskedList<E> extends AbstractList<E> {
             this.element2Index.clear();
             for (int i = 0; i < clonedElements.size(); i++) {
                 E element = clonedElements.get(i);
+                if (element == null) {
+                    continue;
+                }
                 int newIndex = this.allElements.size();
                 this.allElements.add(element);
                 this.visibleMask.set(newIndex, clonedVisibleMask.get(i));
@@ -134,9 +147,8 @@ public class MaskedList<E> extends AbstractList<E> {
             throw new IndexOutOfBoundsException(index);
         }
 
-        int i = 0;
-        while (index >= 0) {
-            index--;
+        int i = -1;
+        for (int visibleIndex = 0; visibleIndex <= index; visibleIndex++) {
             i = this.visibleMask.nextSetBit(i + 1);
         }
         return this.allElements.get(i);

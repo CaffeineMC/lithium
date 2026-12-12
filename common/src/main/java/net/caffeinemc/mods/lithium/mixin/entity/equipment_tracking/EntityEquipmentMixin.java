@@ -229,9 +229,11 @@ public class EntityEquipmentMixin implements EquipmentInfo, ChangeSubscriber.Cou
         if (newCount == 0) {
             //noinspection unchecked
             ((ChangePublisher<ItemStack>) (Object) publisher).lithium$unsubscribeWithData(this, zero);
+            this.onEquipmentReplaced(publisher, ItemStack.EMPTY);
+        } else {
+            this.hasUnsentEquipmentChanges = true;
         }
 
-        this.onEquipmentReplaced(publisher, ItemStack.EMPTY);
     }
 
     @Override

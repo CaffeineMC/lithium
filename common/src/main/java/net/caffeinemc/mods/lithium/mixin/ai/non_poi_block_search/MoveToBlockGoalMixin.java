@@ -130,6 +130,8 @@ public abstract class MoveToBlockGoalMixin implements LithiumMoveToBlockGoal {
                             // ChunkAccess is always loaded at this point
                             ChunkAccess chunkAccess = checker.getCachedChunkAccess(currentPos);
                             if (lithium$isValidTarget.test(chunkAccess, currentPos)){
+                                // Warning: lithium$isValidTarget may mutate currentPos to avoid allocations
+                                currentPos.setWithOffset(center, dX, layer, dZ);
                                 this.blockPos = currentPos;
                                 return true;
                             }

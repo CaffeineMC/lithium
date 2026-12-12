@@ -4,7 +4,7 @@ plugins {
     id("idea")
     id("net.neoforged.moddev") version "2.0.147"
     id("java")
-    id("net.caffeinemc.mixin-config-plugin") version ("1.0-SNAPSHOT")
+    id("net.caffeinemc.mixin-config-plugin") version ("1.0")
 }
 
 val MINECRAFT_COMPILE_VERSION: String by rootProject.extra
@@ -27,14 +27,6 @@ project.sourceSets {
     val main by getting
     val parent = project(":common").sourceSets.getByName("gametest")
 
-    main {
-        java.srcDirs(
-                project(":common").sourceSets.getByName("api").java.srcDirs,
-                project(":common").sourceSets.getByName("main").java.srcDirs
-        )
-        resources.srcDirs(project(":common").sourceSets.getByName("main").resources.srcDirs)
-    }
-
     create("gametest") {
         java.srcDirs("src/gametest/java")
         resources.srcDirs("src/gametest/resources")
@@ -45,7 +37,6 @@ project.sourceSets {
         runtimeClasspath += main.output
         compileClasspath += parent.compileClasspath
         runtimeClasspath += parent.runtimeClasspath
-        java.srcDirs(parent.java.srcDirs)
     }
 }
 
@@ -54,6 +45,13 @@ tasks.named<Copy>("processGametestResources") {
     into("build/resources/gametest")
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    filesMatching("META-INF/neoforge.mods.toml") {
+        expand(mapOf(
+                "version" to MOD_VERSION,
+                "mc_version_dependency" to MC_SUPPORTED_RANGE_NEOFORGE
+        ))
+    }
 }
 
 repositories {
@@ -83,6 +81,16 @@ tasks.processResources {
 }
 
 tasks.jar {
+    val api = project.project(":common").sourceSets.getByName("api")
+    from(api.output.classesDirs)
+    from(api.output.resourcesDir)
+
+    val main = project.project(":common").sourceSets.getByName("main")
+    from(main.output.classesDirs)
+    from(main.output.resourcesDir!!) {
+        exclude("*.accesswidener")
+    }
+
     from(rootDir.resolve("LICENSE.md"))
 }
 
@@ -99,15 +107,30 @@ neoForge {
         }
     }
 
+    val lithiumMod = mods.create("lithium") {
+        sourceSet(project.sourceSets.main.get())
+        sourceSet(project.project(":common").sourceSets.main.get())
+        sourceSet(project.project(":common").sourceSets.getByName("api"))
+    }
+    val lithiumGameTestMod = mods.create("lithium_gametest") {
+        sourceSet(project.sourceSets.getByName("gametest"))
+    }
+
     runs {
         create("client") {
             client()
+            taskBefore(tasks.named("prepareClientRun"))
+            loadedMods.set(setOf(lithiumMod))
         }
         create("server") {
             server()
+            taskBefore(tasks.named("prepareServerRun"))
+            loadedMods.set(setOf(lithiumMod))
         }
         create("clientGameTest") {
             client()
+            taskBefore(tasks.named("prepareClientGameTestRun"))
+            loadedMods.set(setOf(lithiumMod, lithiumGameTestMod))
             gameDirectory.set(file("run/gametestClient"))
 
             sourceSet = sourceSets.getByName("gametest")
@@ -116,18 +139,13 @@ neoForge {
         }
         create("gameTest") {
             type = "gameTestServer"
+            taskBefore(tasks.named("prepareGameTestRun"))
+            loadedMods.set(setOf(lithiumMod, lithiumGameTestMod))
             gameDirectory.set(file("run/gametestServer"))
 
             sourceSet = sourceSets.getByName("gametest")
             systemProperty("neoforge.enabledGameTestNamespaces", "lithium-gametest")
             environment("LITHIUM_GAMETEST_RESOURCES", project.parent!!.findProject(":common")!!.projectDir.absolutePath + "/src/gametest/resources")
-        }
-    }
-
-    mods {
-        create("lithium") {
-            sourceSet(project.sourceSets.main.get())
-            sourceSet(project.sourceSets.getByName("gametest"))
         }
     }
 }
@@ -147,7 +165,10 @@ tasks.named("compileTestJava").configure {
 }
 
 dependencies {
-    compileOnly("net.caffeinemc:mixin-config-plugin:1.0-SNAPSHOT")
+    compileOnly(project.project(":common").sourceSets.getByName("main").output)
+    compileOnly(project.project(":common").sourceSets.getByName("api").output)
+
+    compileOnly("net.caffeinemc:mixin-config-plugin:1.0")
     //In case of fabric-api dependencies, consider using forgified-fabric-api:
 //    includeDep("org.sinytra.forgified-fabric-api:fabric-block-view-api-v2:1.0.10+9afaaf8c19")
 }
@@ -166,6 +187,7 @@ tasks.named<net.caffeinemc.gradle.CreateMixinConfigTask>("neoforgeCreateMixinCon
     inputFiles.set(
             listOf(
                     tasks.named("compileJava", JavaCompile::class).get().destinationDirectory.get(),
+                    project(":common").tasks.named("compileJava", JavaCompile::class).get().destinationDirectory.get(),
             )
     )
     includeFiles.set(file("src/main/java/net/caffeinemc/mods/lithium"))
@@ -176,6 +198,7 @@ tasks.named<net.caffeinemc.gradle.CreateMixinConfigTask>("neoforgeCreateMixinCon
     modShortName = "Lithium"
 
     dependsOn("compileJava")
+    dependsOn(project(":common").tasks.named("compileJava", JavaCompile::class))
 
     doLast {
         copy {

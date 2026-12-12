@@ -23,11 +23,18 @@ public abstract class LevelChunkSection$BlockCounterMixin implements LithiumBloc
         this.countsByFlag = countsByFlag;
     }
 
+    @Override
+    public void lithium$invalidateBlockCounter() {
+        this.countsByFlag = null;
+    }
+
     @Inject(
             method = "accept(Lnet/minecraft/world/level/block/state/BlockState;I)V", at = @At("HEAD")
     )
     public void acceptLithium(BlockState state, int count, CallbackInfo ci) {
-        addToFlagCount(this.countsByFlag, state, (short) count);
+        if (this.countsByFlag != null) {
+            addToFlagCount(this.countsByFlag, state, (short) count);
+        }
     }
 
     @Unique

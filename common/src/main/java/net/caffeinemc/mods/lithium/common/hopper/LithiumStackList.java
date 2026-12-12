@@ -7,11 +7,14 @@ import net.caffeinemc.mods.lithium.common.util.change_tracking.ChangeSubscriber;
 import net.caffeinemc.mods.lithium.mixin.block.hopper.NonNullListAccessor;
 import net.minecraft.core.NonNullList;
 import net.minecraft.util.Mth;
+import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.BitSet;
 
 public class LithiumStackList extends NonNullList<ItemStack> implements LithiumDefaultedList, ChangeSubscriber.CountChangeSubscriber<ItemStack> {
     final int maxCountPerStack;
@@ -24,6 +27,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     private long modCount;
     private int occupiedSlots;
     private int fullSlots;
+    private BitSet itemStacksOverLimit; //Overstacked items are not "full" according to vanilla logic, so they need to be accounted for separately
 
     LithiumDoubleStackList parent; //only used for double chests
 
@@ -102,7 +106,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
      */
     public void changed() {
         this.cachedSignalStrength = -1;
-        this.cachedComparatorUpdatePattern = null;
+        this.cachedComparatorUpdatePattern = null; //TODO INVALIDATE WHEN OTHER DOUBLE CHEST HALF CHANGES
         this.modCount++;
 
         InventoryChangeTracker inventoryModificationCallback = this.nextInventoryModificationCallback;
@@ -139,11 +143,29 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
             }
 
             this.occupiedSlots += (previous.isEmpty() ? 1 : 0) - (element.isEmpty() ? 1 : 0);
-            this.fullSlots += (element.getCount() >= element.getMaxStackSize() ? 1 : 0) - (previous.getCount() >= previous.getMaxStackSize() ? 1 : 0);
+            int count = element.getCount();
+            int maxStackSize = element.getMaxStackSize();
+            this.fullSlots += (count >= maxStackSize ? 1 : 0) - (previous.getCount() >= previous.getMaxStackSize() ? 1 : 0);
+
+            boolean isOverLimit = count > maxStackSize;
+            if (isOverLimit || this.itemStacksOverLimit != null) {
+                this.updateItemStacksOverLimit(index, isOverLimit);
+            }
+
             this.changed();
         }
 
         return previous;
+    }
+
+    private void updateItemStacksOverLimit(int index, boolean isOverLimit) {
+        if (this.itemStacksOverLimit == null) {
+            this.itemStacksOverLimit = new BitSet();
+        }
+        this.itemStacksOverLimit.set(index, isOverLimit);
+        if (!isOverLimit && this.itemStacksOverLimit.isEmpty()) {
+            this.itemStacksOverLimit = null;
+        }
     }
 
     @Override
@@ -227,16 +249,13 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     }
 
 
-    /**
-     * @param masterStackList the stacklist of the inventory that comparators read from (double inventory for double chests)
-     * @param inventory       the blockentity / inventory that this stacklist is inside
-     */
-    public void runComparatorUpdatePatternOnFailedExtract(LithiumStackList masterStackList, Container inventory) {
-        if (inventory instanceof BlockEntity) {
+    public void runComparatorUpdatePatternOnFailedExtract(Container thisInventory, @Nullable LithiumDoubleStackList parentStackList, @Nullable CompoundContainer parentInventory, int slotOffset) {
+        if (thisInventory instanceof BlockEntity) {
             if (this.cachedComparatorUpdatePattern == null) {
-                this.cachedComparatorUpdatePattern = HopperHelper.determineComparatorUpdatePattern(inventory, masterStackList);
+                this.cachedComparatorUpdatePattern = HopperHelper.determineComparatorUpdatePattern(thisInventory, this, parentInventory, parentStackList, slotOffset);
             }
-            this.cachedComparatorUpdatePattern.apply((BlockEntity) inventory, masterStackList);
+            LithiumStackList topLevelStackList = parentStackList != null ? parentStackList : this;
+            this.cachedComparatorUpdatePattern.apply((BlockEntity) thisInventory, topLevelStackList);
         }
     }
 
@@ -248,15 +267,18 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
         return this.occupiedSlots;
     }
 
-    public int getFullSlots() {
-        return this.fullSlots;
+    public boolean isFull() {
+        return this.fullSlots == this.size();
+    }
+
+    public boolean isFullExact() {
+        return this.isFull() && this.itemStacksOverLimit == null;
     }
 
     @Override
     public void changedInteractionConditions() {
         this.changed();
     }
-
 
     /**
      * Links the stack list to the corresponding block entity to propagate the next inventory change
@@ -277,6 +299,7 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
     @Override
     public void lithium$notify(@Nullable ItemStack publisher, int subscriberData) {
         //Item component changes: LithiumStackList does not care about this
+        //TODO: It should care, a command editing a component can cause a hopper transfer to work, because previously different stacks now match
     }
 
     @Override
@@ -297,5 +320,18 @@ public class LithiumStackList extends NonNullList<ItemStack> implements LithiumD
         this.fullSlots += (newCount >= maxCount ? 1 : 0) - (count >= maxCount ? 1 : 0);
 
         this.changed();
+    }
+
+    /**
+     * Without this method, failed extraction attempts e.g. from hopper minecart or from a second hopper under a double
+     * chest will increase modCount.
+     * This causes downstream optimizations to constantly assume the inventory changed, even though the inventory
+     * was restored to its previous state.
+     *
+     * @param amount amount to subtract from mod count
+     * @param slot index of affected slot
+     */
+    public void rollbackModCount(int amount, int slot) {
+        this.modCount -= amount;
     }
 }

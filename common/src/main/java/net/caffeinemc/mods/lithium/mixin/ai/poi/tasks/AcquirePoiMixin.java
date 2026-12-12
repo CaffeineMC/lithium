@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.behavior.AcquirePoi;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -81,13 +82,14 @@ public class AcquirePoiMixin {
 
             //Run optimized implementation using side effect-less predicate
             Collection<Pair<Holder<PoiType>, BlockPos>> pois = ((PointOfInterestStorageExtended) poiManager).lithium$getNClosestFirstWithType(typeFilter, sideEffectlessPosPredicate, center, radius, status, limit);
-            //Apply side effects separately, since vanilla applies the side effects to entire search volume (due to sort in stream after filter):
+            //Apply side effects separately, since vanilla applies the side effects to all pois with correct occupancy in entire search volume (due to sort in stream after filter):
             if (!batchCache.isEmpty()) {
                 long radiusSq = (long) radius * (long) radius;
                 batchCache.forEach((longPos, mutableRetryMarker) -> {
                     BlockPos poiPos = BlockPos.of(longPos);
                     if (Distances.distanceSq(poiPos, center) <= radiusSq) {
-                        if (poiManager.exists(poiPos, typeFilter)) {
+                        PoiRecord poiRecord = ((PointOfInterestStorageExtended) poiManager).lithium$getAt(poiPos);
+                        if (poiRecord != null && typeFilter.test(poiRecord.getPoiType()) && status.getTest().test(poiRecord)) {
                             sideEffectfulPosPredicate.test(poiPos);
                         }
                     }

@@ -1,6 +1,8 @@
 package net.caffeinemc.mods.lithium.mixin.alloc.nbt;
 
-import com.google.common.collect.Maps;
+import com.llamalad7.mixinextras.expression.Definition;
+import com.llamalad7.mixinextras.expression.Expression;
+import com.llamalad7.mixinextras.sugar.Local;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -33,7 +35,7 @@ public class CompoundTagMixin {
             method = "<init>()V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/CompoundTag;<init>(Ljava/util/Map;)V")
     )
-    private static Map<String, Tag> useFasterCollection(Map<String, Tag> oldMap) {
+    private static Map<String, Tag> createEmptyObject2ObjectOpenHashMap(Map<String, Tag> oldMap) {
         return new Object2ObjectOpenHashMap<>();
     }
 
@@ -45,46 +47,69 @@ public class CompoundTagMixin {
                     remap = false
             )
     )
-    private static HashMap removeOldMapAlloc() {
+    private static HashMap<?, ?> getDummyMap() {
+        return DUMMY;
+    }
+
+    @ModifyArg(
+            method = "shallowCopy",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/CompoundTag;<init>(Ljava/util/Map;)V")
+    )
+    private Map<String, Tag> shallowCopyToObject2ObjectOpenHashMap(Map<String, Tag> oldMap) {
+        return new Object2ObjectOpenHashMap<>(this.tags);
+    }
+
+    @Redirect(
+            method = "shallowCopy",
+            at = @At(
+                    value = "NEW",
+                    target = "(Ljava/util/Map;)Ljava/util/HashMap;",
+                    remap = false
+            )
+    )
+    private static HashMap<?, ?> getDummyMap(Map<?, ?> m) {
         return DUMMY;
     }
 
     /**
      * @reason Use faster collection
-     * @author Maity
+     * @author Maity, 2No2Name
      */
     @Overwrite
     public CompoundTag copy() {
         // [VanillaCopy] HashMap is replaced with Object2ObjectOpenHashMap
-        var map = new Object2ObjectOpenHashMap<>(Maps.transformValues(this.tags, Tag::copy));
-        return new CompoundTag(map);
+        Object2ObjectOpenHashMap<String, Tag> newTags = new Object2ObjectOpenHashMap<>();
+        this.tags.forEach((key, tag) -> newTags.put(key, tag.copy()));
+        return new CompoundTag(newTags);
     }
 
     @Mixin(targets = "net/minecraft/nbt/CompoundTag$1")
     static class Type {
 
+        @Unique
+        private static final HashMap<String, Tag> DUMMY_MAP = new HashMap<>();
+
+        @Definition(id = "values", local = @Local(type = Map.class, name = "values"))
+        @Definition(id = "HashMap", type = HashMap.class)
+        @Expression("values = new HashMap()")
         @ModifyVariable(
                 method = "loadCompound",
-                at = @At(
-                        value = "INVOKE_ASSIGN",
-                        target = "Lcom/google/common/collect/Maps;newHashMap()Ljava/util/HashMap;",
-                        remap = false
-                )
-        )
-        private static Map<String, Tag> useFasterCollection(Map<String, Tag> map) {
+                at = @At(value = "MIXINEXTRAS:EXPRESSION", shift = At.Shift.AFTER),
+                name = "values")
+        private static Map<String, Tag> createEmptyObject2ObjectOpenHashMap(Map<String, Tag> values) {
             return new Object2ObjectOpenHashMap<>();
         }
 
         @Redirect(
                 method = "loadCompound",
                 at = @At(
-                        value = "INVOKE",
-                        target = "Lcom/google/common/collect/Maps;newHashMap()Ljava/util/HashMap;",
+                        value = "NEW",
+                        target = "()Ljava/util/HashMap;",
                         remap = false
                 )
         )
-        private static HashMap<?, ?> removeOldMapAlloc() {
-            return null;
+        private static HashMap<?, ?> getDummyMap() {
+            return DUMMY_MAP;
         }
     }
 }

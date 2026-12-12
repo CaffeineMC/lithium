@@ -2,14 +2,13 @@ package net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.fu
 
 import net.caffeinemc.mods.lithium.common.block.entity.SetChangedHandlingBlockEntity;
 import net.caffeinemc.mods.lithium.common.block.entity.SleepingBlockEntity;
-import net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.WrappedBlockEntityTickInvokerAccessor;
+import net.caffeinemc.mods.lithium.common.block.entity.TickingBlockEntityWrapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -28,34 +27,23 @@ public abstract class AbstractFurnaceBlockEntityMixin extends BlockEntity implem
     @Shadow
     public int litTimeRemaining;
     @Unique
-    private WrappedBlockEntityTickInvokerAccessor tickWrapper = null;
-    @Unique
-    private TickingBlockEntity sleepingTicker = null;
+    private TickingBlockEntityWrapper tickWrapper = null;
 
-    public AbstractFurnaceBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public AbstractFurnaceBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
     @Override
-    public WrappedBlockEntityTickInvokerAccessor lithium$getTickWrapper() {
-        return tickWrapper;
+    public TickingBlockEntityWrapper lithium$getTickWrapper() {
+        return this.tickWrapper;
     }
 
     @Override
-    public void lithium$setTickWrapper(WrappedBlockEntityTickInvokerAccessor tickWrapper) {
+    public void lithium$setTickWrapper(TickingBlockEntityWrapper tickWrapper) {
         this.tickWrapper = tickWrapper;
-        this.lithium$setSleepingTicker(null);
     }
 
-    @Override
-    public TickingBlockEntity lithium$getSleepingTicker() {
-        return sleepingTicker;
-    }
 
-    @Override
-    public void lithium$setSleepingTicker(TickingBlockEntity sleepingTicker) {
-        this.sleepingTicker = sleepingTicker;
-    }
 
     @Inject(method = "serverTick", at = @At("RETURN"))
     private static void checkSleep(ServerLevel serverLevel, BlockPos blockPos, BlockState blockState, AbstractFurnaceBlockEntity abstractFurnaceBlockEntity, CallbackInfo ci) {
@@ -76,8 +64,8 @@ public abstract class AbstractFurnaceBlockEntityMixin extends BlockEntity implem
 
     @Inject(method = "loadAdditional", at = @At("RETURN"))
     private void wakeUpAfterFromTag(CallbackInfo ci) {
-        if (this.isSleeping() && this.level != null && !this.level.isClientSide()) {
-            this.wakeUpNow();
+        if (this.level != null && !this.level.isClientSide()) {
+            this.lithium$stopSleeping();
         }
     }
 
@@ -91,8 +79,8 @@ public abstract class AbstractFurnaceBlockEntityMixin extends BlockEntity implem
 
     @Override
     public void lithium$handleSetChanged() {
-        if (this.isSleeping() && this.level != null && !this.level.isClientSide()) {
-            this.wakeUpNow();
+        if (this.level != null && !this.level.isClientSide()) {
+            this.lithium$stopSleeping();
         }
     }
 }

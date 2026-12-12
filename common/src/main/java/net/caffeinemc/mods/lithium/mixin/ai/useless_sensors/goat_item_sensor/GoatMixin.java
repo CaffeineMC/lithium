@@ -16,8 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Goat.class)
 public abstract class GoatMixin extends LivingEntity {
 
-    protected GoatMixin(EntityType<? extends LivingEntity> entityType, Level world) {
-        super(entityType, world);
+    protected GoatMixin(EntityType<? extends LivingEntity> type, Level level) {
+        super(type, level);
     }
 
     @Shadow

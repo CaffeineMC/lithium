@@ -167,6 +167,6 @@ public class VoxelShapeAlignedCuboidOffset extends VoxelShapeAlignedCuboid {
         }
         //No need to check underestimated index, since some epsilon was added above to avoid underestimation.
 
-        return Mth.clamp(index, -1, segments);
+        return Math.clamp(index, -1, segments);
     }
 }

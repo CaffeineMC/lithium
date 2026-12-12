@@ -113,18 +113,11 @@ public class LithiumDoubleStackList extends LithiumStackList {
         this.second.clearSignalStrengthOverride();
     }
 
-    /**
-     * @param masterStackList the stacklist of the inventory that comparators read from (double inventory for double chests)
-     * @param inventory the blockentity / inventory that this stacklist is inside
-     */
-    public void runComparatorUpdatePatternOnFailedExtract(LithiumStackList masterStackList, Container inventory) {
-        if (inventory instanceof CompoundContainer) {
-            this.first.runComparatorUpdatePatternOnFailedExtract(
-                    this, ((CompoundContainerAccessor) inventory).getFirst()
-            );
-            this.second.runComparatorUpdatePatternOnFailedExtract(
-                    this, ((CompoundContainerAccessor) inventory).getSecond()
-            );
+    @Override
+    public void runComparatorUpdatePatternOnFailedExtract(Container thisInventory, @Nullable LithiumDoubleStackList parentStackList, @Nullable CompoundContainer parentInventory, int slotOffset) {
+        if (thisInventory instanceof CompoundContainer thisDoubleInventory) {
+            this.first.runComparatorUpdatePatternOnFailedExtract(((CompoundContainerAccessor) thisInventory).getFirst(), this, thisDoubleInventory, slotOffset);
+            this.second.runComparatorUpdatePatternOnFailedExtract(((CompoundContainerAccessor) thisInventory).getSecond(), this, thisDoubleInventory, slotOffset + this.first.size());
         }
     }
 
@@ -170,8 +163,13 @@ public class LithiumDoubleStackList extends LithiumStackList {
     }
 
     @Override
-    public int getFullSlots() {
-        return this.first.getFullSlots() + this.second.getFullSlots();
+    public boolean isFull() {
+        return this.first.isFull() && this.second.isFull();
+    }
+
+    @Override
+    public boolean isFullExact() {
+        return this.first.isFullExact() && this.second.isFullExact();
     }
 
     @Override
@@ -193,5 +191,14 @@ public class LithiumDoubleStackList extends LithiumStackList {
     @Override
     public void lithium$notifyCount(ItemStack stack, int index, int newCount) {
         throw new UnsupportedOperationException("Call lithium$notifyCount() on the inventory halves only!");
+    }
+
+    @Override
+    public void rollbackModCount(int amount, int slot) {
+        if (slot >= this.first.size()) {
+            this.second.rollbackModCount(amount, slot - this.first.size());
+        } else {
+            this.first.rollbackModCount(amount, slot);
+        }
     }
 }

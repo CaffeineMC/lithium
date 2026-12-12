@@ -27,7 +27,7 @@
     ],
     "accessWidener": "lithium.accesswidener",
     "depends": {
-      "fabricloader" : ">=0.19.5",
+      "fabricloader" : ">=0.20.1",
       "minecraft" : "${mc_version_dependency}",
       "mixinextras" : ">=0.5.5"
     },

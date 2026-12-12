@@ -36,7 +36,7 @@ import java.util.Map;
 public abstract class FlowingFluidMixin {
 
     @Shadow
-    public abstract Fluid getFlowing();
+    public abstract FluidState getFlowing(int amount);
 
 
     /*
@@ -53,10 +53,10 @@ public abstract class FlowingFluidMixin {
     private static native boolean canPassThroughWall(Direction direction, BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, BlockPos blockPos2, BlockState blockState2);
 
     @Shadow
-    private static native boolean canHoldFluid(BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, Fluid fluid);
+    private static native boolean canHoldFluid(BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, FluidState fluidState);
 
     @Shadow
-    private static native boolean canHoldSpecificFluid(BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, Fluid fluid);
+    private static native boolean canHoldSpecificFluid(BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, FluidState fluidState);
 
     @Redirect(
             method = "canHoldAnyFluid(Lnet/minecraft/world/level/block/state/BlockState;)Z",
@@ -69,9 +69,6 @@ public abstract class FlowingFluidMixin {
         }
         return blockState.is(tagKey);
     }
-
-    @Shadow
-    public abstract Fluid getSource();
 
     @Shadow
     protected abstract int getSlopeFindDistance(LevelReader world);
@@ -126,7 +123,7 @@ public abstract class FlowingFluidMixin {
             byte blockIndex = indexFromDiamondXZOffset(pos, flowTargetPos, searchRadius);
             BlockState flowTargetBlock = world.getBlockState(flowTargetPos);
             blockStateCache[Byte.toUnsignedInt(blockIndex)] = flowTargetBlock;
-            if (this.canMaybeFlowIntoBlock(world, flowTargetBlock, flowTargetPos)) {
+            if (this.canMaybePassThrough(world, pos, state, flowDirection, flowTargetPos, flowTargetBlock, flowTargetBlock.getFluidState())) {
                 if (onlyPossibleFlowDirection == null) {
                     onlyPossibleFlowDirection = flowDirection;
                     onlyBlockPos = flowTargetPos;
@@ -142,8 +139,8 @@ public abstract class FlowingFluidMixin {
             FluidState onlyFluidState = onlyBlockState.getFluidState();
             if (this.canMaybePassThrough(world, pos, state, onlyPossibleFlowDirection, onlyBlockPos, onlyBlockState, onlyFluidState)) {
                 FluidState targetNewFluidState = this.getNewLiquid(world, onlyBlockPos, onlyBlockState);
-                if (canHoldSpecificFluid(world, onlyBlockPos, onlyBlockState, targetNewFluidState.getType())) {
-                    if (onlyFluidState.canBeReplacedWith(world, onlyBlockPos, targetNewFluidState.getType(), onlyPossibleFlowDirection)) {
+                if (canHoldSpecificFluid(world, onlyBlockPos, onlyBlockState, targetNewFluidState)) {
+                    if (onlyFluidState.canBeReplacedWith(world, onlyBlockPos, targetNewFluidState, onlyPossibleFlowDirection)) {
                         flowResultByDirection.put(onlyPossibleFlowDirection, targetNewFluidState);
                     }
                 }
@@ -157,8 +154,8 @@ public abstract class FlowingFluidMixin {
      * @reason Rearrange to have cheaper checks first
      */
     @Overwrite
-    private boolean canPassThrough(BlockGetter world, Fluid fluid, BlockPos pos, BlockState state, Direction face, BlockPos fromPos, BlockState fromState, FluidState fluidState) {
-        return canHoldSpecificFluid(world, fromPos, fromState, fluid) && this.canMaybePassThrough(world, pos, state, face, fromPos, fromState, fluidState);
+    private boolean canPassThrough(BlockGetter world, BlockPos pos, BlockState state, Direction face, BlockPos fromPos, BlockState fromState, FluidState fluidState) {
+        return canHoldSpecificFluid(world, fromPos, fromState, this.getFlowing(8)) && this.canMaybePassThrough(world, pos, state, face, fromPos, fromState, fluidState);
     }
 
     /**
@@ -167,7 +164,7 @@ public abstract class FlowingFluidMixin {
      */
     @Overwrite
     public boolean isWaterHole(BlockGetter world, BlockPos pos, BlockState state, BlockPos fromPos, BlockState fromState) {
-        return (fromState.getFluidState().getType().isSame((Fluid) (Object) this) || canHoldFluid(world, fromPos, fromState, this.getFlowing())) && canPassThroughWall(Direction.DOWN, world, pos, state, fromPos, fromState);
+        return (fromState.getFluidState().is((Fluid) (Object) this) || canHoldFluid(world, fromPos, fromState, this.getFlowing(8))) && canPassThroughWall(Direction.DOWN, world, pos, state, fromPos, fromState);
     }
 
     @Unique
@@ -188,16 +185,6 @@ public abstract class FlowingFluidMixin {
                 flowResultByDirection.remove(DirectionConstants.HORIZONTAL[i]);
             }
         }
-    }
-
-    /**
-     * Fast check to eliminate some choices for the flow direction
-     */
-    @Unique
-    private boolean canMaybeFlowIntoBlock(Level world, BlockState blockState, BlockPos flowTargetPos) {
-        //todo maybe use this in more places,
-        // maybe use the blockstate predicate system
-        return canHoldFluid(world, flowTargetPos, blockState, this.getSource());
     }
 
     @Unique
@@ -233,18 +220,17 @@ public abstract class FlowingFluidMixin {
             //TODO use block cache in getNewLiquid
             if (this.canMaybePassThrough(world, startPos, startState, flowDirection, flowTargetPos, targetBlockState, targetBlockState.getFluidState())) {
                 FluidState targetNewFluidState = this.getNewLiquid(world, flowTargetPos, targetBlockState);
-                if (canHoldSpecificFluid(world, flowTargetPos, targetBlockState, targetNewFluidState.getType())) {//Store the resulting fluid state for each direction, remove later if no closest hole access in this direction.
+                if (canHoldSpecificFluid(world, flowTargetPos, targetBlockState, targetNewFluidState)) {//Store the resulting fluid state for each direction, remove later if no closest hole access in this direction.
                     // 1.21.2+ Specialty: Only add the direction if the fluid can replace the other fluid. If it cannot, it still counts for the hole search though.
-                    if (targetBlockState.getFluidState().canBeReplacedWith(world, flowTargetPos, targetNewFluidState.getType(), flowDirection)) {
+                    if (targetBlockState.getFluidState().canBeReplacedWith(world, flowTargetPos, targetNewFluidState, flowDirection)) {
                         flowResultByDirection.put(flowDirection, targetNewFluidState);
                     }
 
-                    if (this.canPassThrough(world, targetNewFluidState.getType(), startPos, startState, flowDirection, flowTargetPos, targetBlockState, targetBlockState.getFluidState())) {
-                        prevPositions.put(blockIndex, (byte) (0b10001 << i));
-                        if (isHoleBelow(world, holeCache, blockIndex, flowTargetPos, targetBlockState)) {
-                            holeAccess |= (byte) (1 << i);
-                        }
+                    prevPositions.put(blockIndex, (byte) (0b10001 << i));
+                    if (isHoleBelow(world, holeCache, blockIndex, flowTargetPos, targetBlockState)) {
+                        holeAccess |= (byte) (1 << i);
                     }
+
                 }
 
             }
@@ -253,7 +239,6 @@ public abstract class FlowingFluidMixin {
         //Iterate over the positions and find the shortest path to the center
         //If a hole is found, stop the iteration
         for (int i = 0; i < this.getSlopeFindDistance(world) && holeAccess == 0; i++) {
-            Fluid targetFluid = this.getFlowing();
             for (ObjectIterator<Byte2ByteMap.Entry> iterator = prevPositions.byte2ByteEntrySet().fastIterator(); iterator.hasNext(); ) {
                 Byte2ByteMap.Entry entry = iterator.next();
                 byte blockIndex = entry.getByteKey();
@@ -293,7 +278,7 @@ public abstract class FlowingFluidMixin {
                         continue;
                     }
                     BlockState targetBlockState = getBlock(world, flowTargetPos, blockStateCache, targetPosBlockIndex);
-                    if (this.canPassThrough(world, targetFluid, currentPos, currentState, flowDirection, flowTargetPos, targetBlockState, targetBlockState.getFluidState())) {
+                    if (this.canPassThrough(world, currentPos, currentState, flowDirection, flowTargetPos, targetBlockState, targetBlockState.getFluidState())) {
                         currentPositions.put(targetPosBlockIndex, newInfo);
                         if (isHoleBelow(world, holeCache, targetPosBlockIndex, flowTargetPos, targetBlockState)) {
                             holeAccess |= (byte) (currentInfo & 0b1111);

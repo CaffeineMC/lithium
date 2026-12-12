@@ -2,6 +2,7 @@ package net.caffeinemc.mods.lithium.mixin.world.inline_block_access;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -21,16 +22,24 @@ public abstract class LevelMixin implements LevelHeightAccessor {
     public abstract LevelChunk getChunk(int i, int j);
 
     /**
-     * @reason Reduce method size to help the JVM inline, Avoid excess height limit checks
+     * @reason Reduce method size to help the JVM inline
      * @author 2No2Name
      */
     @Overwrite
     public BlockState getBlockState(BlockPos pos) {
-        LevelChunk worldChunk = this.getChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
-        LevelChunkSection[] sections = worldChunk.getSections();
         int x = pos.getX();
         int y = pos.getY();
         int z = pos.getZ();
+
+        int chunkX = SectionPos.blockToSectionCoord(x);
+        int chunkZ = SectionPos.blockToSectionCoord(z);
+
+        if (!ChunkPos.isValid(chunkX, chunkZ) || !this.isInsideBuildHeight(y)) {
+            return OUTSIDE_WORLD_BLOCK;
+        }
+
+        LevelChunk worldChunk = this.getChunk(chunkX, chunkZ);
+        LevelChunkSection[] sections = worldChunk.getSections();
 
         int chunkY = this.getSectionIndex(y);
         //worldChunk.isEmpty() for EmptyChunk which is only VOID_AIR, used for client-side unloaded chunk
@@ -43,6 +52,5 @@ public abstract class LevelMixin implements LevelHeightAccessor {
             return INSIDE_WORLD_DEFAULT_BLOCK;
         }
         return section.getBlockState(x & 15, y & 15, z & 15);
-        //This code path is slower than with the extra world height limit check. Tradeoff in favor of the default path.
     }
 }

@@ -18,8 +18,8 @@ public abstract class LivingEntityMixin extends Entity implements FeetBlockCachi
 
     boolean updateClimbingMobCachingSectionOnChange;
 
-    public LivingEntityMixin(EntityType<?> type, Level world) {
-        super(type, world);
+    public LivingEntityMixin(EntityType<?> type, Level level) {
+        super(type, level);
     }
 
     @Override

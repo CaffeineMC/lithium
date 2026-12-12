@@ -68,8 +68,8 @@ public abstract class ChunkAwareBlockCollisionSweeper<T> extends AbstractIterato
 
         this.minX = Mth.floor(box.minX - EPSILON);
         this.maxX = Mth.floor(box.maxX + EPSILON);
-        this.minY = Mth.clamp(Mth.floor(box.minY - EPSILON), Pos.BlockCoord.getMinY(this.world), Pos.BlockCoord.getMaxYInclusive(this.world));
-        this.maxY = Mth.clamp(Mth.floor(box.maxY + EPSILON), Pos.BlockCoord.getMinY(this.world), Pos.BlockCoord.getMaxYInclusive(this.world));
+        this.minY = Math.clamp(Mth.floor(box.minY - EPSILON), Pos.BlockCoord.getMinY(this.world), Pos.BlockCoord.getMaxYInclusive(this.world));
+        this.maxY = Math.clamp(Mth.floor(box.maxY + EPSILON), Pos.BlockCoord.getMinY(this.world), Pos.BlockCoord.getMaxYInclusive(this.world));
         this.minZ = Mth.floor(box.minZ - EPSILON);
         this.maxZ = Mth.floor(box.maxZ + EPSILON);
 
@@ -113,7 +113,7 @@ public abstract class ChunkAwareBlockCollisionSweeper<T> extends AbstractIterato
                     }
                     this.cachedChunk = this.world.getChunk(this.chunkX, this.chunkZ, ChunkStatus.FULL, false);
                     if (this.cachedChunk != null) {
-                        this.chunkYIndex = Mth.clamp(
+                        this.chunkYIndex = Math.clamp(
                                 Pos.SectionYIndex.fromBlockCoord(this.world, expandMin(this.minY)),
                                 Pos.SectionYIndex.getMinYSectionIndex(this.world),
                                 Pos.SectionYIndex.getMaxYSectionIndexInclusive(this.world)

@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RedstoneWireBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.redstone.RedstoneWireEvaluator;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,8 +21,8 @@ public class RedstoneWireBlockMixin extends Block {
     @Final
     private RedstoneWireEvaluator evaluator;
 
-    public RedstoneWireBlockMixin(Properties settings) {
-        super(settings);
+    public RedstoneWireBlockMixin(BlockBehaviour.Properties properties) {
+        super(properties);
     }
 
     @Inject(

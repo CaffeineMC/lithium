@@ -52,8 +52,8 @@ import static net.minecraft.world.level.block.entity.HopperBlockEntity.getItemsA
 @Mixin(value = HopperBlockEntity.class, priority = 950)
 public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopper, UpdateReceiver, LithiumInventory, InventoryChangeListener, SectionedEntityMovementListener {
 
-    public HopperBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public HopperBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
     @Shadow
@@ -173,7 +173,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
 
 
         //noinspection ConstantConditions
-        if (!(hopperBlockEntity.insertInventory == insertInventory && hopperBlockEntity.insertStackList.getFullSlots() == hopperBlockEntity.insertStackList.size())) {
+        if (!(hopperBlockEntity.insertInventory == insertInventory && hopperBlockEntity.insertStackList.isFull())) {
             Direction fromDirection = hopperBlockEntity.facing.getOpposite();
             int size = hopperStackList.size();
             for (int i = 0; i < size; ++i) {
@@ -183,11 +183,11 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
                     if (transferSuccess) {
                         if (insertInventoryWasEmptyHopperNotDisabled) {
                             HopperBlockEntityMixin receivingHopper = (HopperBlockEntityMixin) insertInventory;
-                            int k = 8;
+                            int cooldown = 8;
                             if (receivingHopper.tickedGameTime >= hopperBlockEntity.tickedGameTime) {
-                                k = 7;
+                                cooldown = 7;
                             }
-                            receivingHopper.setCooldown(k);
+                            receivingHopper.setCooldown(cooldown);
                         }
                         if (insertInventoryHandlesModdedCooldown) {
                             ((LithiumCooldownReceivingInventory) insertInventory).setTransferCooldown(hopperBlockEntity.tickedGameTime);
@@ -239,13 +239,13 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
         if (hopperStackList.getModCount() == hopperBlockEntity.myModCountAtLastExtract) {
             if (fromStackList.getModCount() == hopperBlockEntity.extractStackListModCount) {
                 if (!(from instanceof ComparatorTracker comparatorTracker) || comparatorTracker.lithium$hasAnyComparatorNearby()) {
-                    //noinspection CollectionAddedToSelf
-                    fromStackList.runComparatorUpdatePatternOnFailedExtract(fromStackList, from);
+                    fromStackList.runComparatorUpdatePatternOnFailedExtract(from, null, null, 0);
                 }
                 cir.setReturnValue(false);
                 return;
             }
         }
+
 
         int[] availableSlots = from instanceof WorldlyContainer ? ((WorldlyContainer) from).getSlotsForFace(Direction.DOWN) : null;
         int fromSize = availableSlots != null ? availableSlots.length : from.getContainerSize();
@@ -253,6 +253,8 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
             int fromSlot = availableSlots != null ? availableSlots[i] : i;
             ItemStack itemStack = fromStackList.get(fromSlot);
             if (!itemStack.isEmpty() && canTakeItemFromContainer(to, from, itemStack, fromSlot, Direction.DOWN)) {
+                int originalCount = itemStack.getCount();
+
                 //calling removeStack is necessary due to its side effects (markDirty in LootableContainerBlockEntity)
                 ItemStack takenItem = from.removeItem(fromSlot, 1);
                 assert !takenItem.isEmpty();
@@ -263,15 +265,12 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
                     cir.setReturnValue(true);
                     return;
                 }
-                //put the item back similar to vanilla
-                ItemStack restoredStack = fromStackList.get(fromSlot);
-                if (restoredStack.isEmpty()) {
-                    restoredStack = takenItem;
-                } else {
-                    restoredStack.grow(1);
+                //put the item back like in vanilla
+                itemStack.setCount(originalCount);
+                if (originalCount == 1) {
+                    from.setItem(fromSlot, itemStack);
                 }
-                //calling setStack is necessary due to its side effects (markDirty in LootableContainerBlockEntity)
-                from.setItem(fromSlot, restoredStack);
+                fromStackList.rollbackModCount(2, fromSlot);
             }
         }
         hopperBlockEntity.myModCountAtLastExtract = hopperStackList.getModCount();
@@ -291,7 +290,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
     private static boolean lithiumHopperIsFull(HopperBlockEntity hopperBlockEntity) {
         //noinspection ConstantConditions
         LithiumStackList lithiumStackList = InventoryHelper.getLithiumStackList((HopperBlockEntityMixin) (Object) hopperBlockEntity);
-        return lithiumStackList.getFullSlots() == lithiumStackList.size();
+        return lithiumStackList.isFullExact();
     }
 
     @Redirect(
@@ -384,7 +383,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
             if (inventory != this.extractInventory || this.extractStackList != extractInventoryStackList) {
                 //not caching the inventory (NO_BLOCK_INVENTORY prevents it)
                 //make change counting on the entity inventory possible, without caching it as block inventory
-                this.cacheExtractLithiumInventory(optimizedInventory);
+                this.cacheExtractLithiumInventory(optimizedInventory); //TODO Check whether this actually works correctly with all other mixins
             }
         }
         return inventory;
@@ -704,7 +703,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
         this.insertStackListModCount = 0;
 
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
     }
 
@@ -741,7 +740,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
         this.extractStackListModCount = 0;
 
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
     }
 
@@ -763,7 +762,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
             return;
         }
         if (this instanceof SleepingBlockEntity thisSleepingBlockEntity) {
-            if (thisSleepingBlockEntity.isSleeping()) {
+            if (thisSleepingBlockEntity.lithium$isSleeping()) {
                 return;
             }
             if (!this.shouldCheckSleep) {
@@ -779,7 +778,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
 
                 LithiumStackList thisStackList = InventoryHelper.getLithiumStackList(this);
 
-                if (this.extractionMode != HopperCachingState.BlockInventory.BLOCK_STATE && thisStackList.getFullSlots() != thisStackList.size()) {
+                if (this.extractionMode != HopperCachingState.BlockInventory.BLOCK_STATE && !thisStackList.isFullExact()) {
                     if (this.extractionMode == HopperCachingState.BlockInventory.REMOVAL_TRACKING_BLOCK_ENTITY) {
                         Container blockInventory = this.extractBlockInventory;
                         if (this.extractStackList != null &&
@@ -869,14 +868,14 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
     @Override
     public void lithium$handleInventoryContentModified(Container inventory) {
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
     }
 
     @Override
     public void lithium$handleInventoryRemoved(Container inventory) {
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
         if (inventory == this.insertBlockInventory) {
             this.invalidateBlockInsertionData();
@@ -892,7 +891,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
     @Override
     public boolean lithium$handleComparatorAdded(Container inventory) {
         if (inventory == this.extractBlockInventory && this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
             return true;
         }
         return false;
@@ -901,7 +900,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
     @Override
     public void lithium$handleEntityMovement(Object category) {
         if (this instanceof SleepingBlockEntity sleepingBlockEntity) {
-            sleepingBlockEntity.wakeUpNow();
+            sleepingBlockEntity.lithium$stopSleeping();
         }
     }
 }

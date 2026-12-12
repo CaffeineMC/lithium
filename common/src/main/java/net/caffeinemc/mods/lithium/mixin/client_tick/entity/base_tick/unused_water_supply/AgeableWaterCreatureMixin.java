@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(AgeableWaterCreature.class)
 public abstract class AgeableWaterCreatureMixin extends AgeableMob {
 
-    protected AgeableWaterCreatureMixin(EntityType<? extends AgeableMob> entityType, Level level) {
-        super(entityType, level);
+    protected AgeableWaterCreatureMixin(EntityType<? extends AgeableMob> type, Level level) {
+        super(type, level);
     }
 
     @WrapWithCondition(method = "baseTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/AgeableWaterCreature;handleAirSupply(I)V"))

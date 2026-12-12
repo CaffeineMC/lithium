@@ -1,7 +1,6 @@
 package net.caffeinemc.mods.lithium.mixin.ai.raid;
 
 import net.minecraft.server.level.ServerBossEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.raid.Raid;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,7 +28,7 @@ public abstract class RaidMixin {
     @Inject(method = "tick(Lnet/minecraft/server/level/ServerLevel;)V", at = @At("HEAD"))
     private void onTick(CallbackInfo ci) {
         if (this.isBarDirty) {
-            this.raidEvent.setProgress(Mth.clamp(this.getHealthOfLivingRaiders() / this.totalHealth, 0.0F, 1.0F));
+            this.raidEvent.setProgress(Math.clamp(this.getHealthOfLivingRaiders() / this.totalHealth, 0.0F, 1.0F));
 
             this.isBarDirty = false;
         }

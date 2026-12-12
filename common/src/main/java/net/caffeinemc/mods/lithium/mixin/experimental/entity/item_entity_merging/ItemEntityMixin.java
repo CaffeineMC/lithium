@@ -25,8 +25,8 @@ import java.util.function.Predicate;
 @Mixin(ItemEntity.class)
 public abstract class ItemEntityMixin extends Entity {
 
-    public ItemEntityMixin(EntityType<?> type, Level world) {
-        super(type, world);
+    public ItemEntityMixin(EntityType<?> type, Level level) {
+        super(type, level);
     }
 
     @Redirect(

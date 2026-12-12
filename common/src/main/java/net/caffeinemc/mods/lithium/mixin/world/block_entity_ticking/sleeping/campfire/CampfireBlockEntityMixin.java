@@ -1,7 +1,7 @@
 package net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.campfire;
 
 import net.caffeinemc.mods.lithium.common.block.entity.SleepingBlockEntity;
-import net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.sleeping.WrappedBlockEntityTickInvokerAccessor;
+import net.caffeinemc.mods.lithium.common.block.entity.TickingBlockEntityWrapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -9,7 +9,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.CampfireBlockEntity;
-import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,33 +20,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(CampfireBlockEntity.class)
 public class CampfireBlockEntityMixin extends BlockEntity implements SleepingBlockEntity {
 
-    private WrappedBlockEntityTickInvokerAccessor tickWrapper = null;
-    private TickingBlockEntity sleepingTicker = null;
+    private TickingBlockEntityWrapper tickWrapper = null;
 
-    public CampfireBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
-        super(type, pos, state);
+    public CampfireBlockEntityMixin(BlockEntityType<?> type, BlockPos worldPosition, BlockState blockState) {
+        super(type, worldPosition, blockState);
     }
 
     @Override
-    public WrappedBlockEntityTickInvokerAccessor lithium$getTickWrapper() {
-        return tickWrapper;
+    public TickingBlockEntityWrapper lithium$getTickWrapper() {
+        return this.tickWrapper;
     }
 
     @Override
-    public void lithium$setTickWrapper(WrappedBlockEntityTickInvokerAccessor tickWrapper) {
+    public void lithium$setTickWrapper(TickingBlockEntityWrapper tickWrapper) {
         this.tickWrapper = tickWrapper;
-        this.lithium$setSleepingTicker(null);
     }
 
-    @Override
-    public TickingBlockEntity lithium$getSleepingTicker() {
-        return sleepingTicker;
-    }
 
-    @Override
-    public void lithium$setSleepingTicker(TickingBlockEntity sleepingTicker) {
-        this.sleepingTicker = sleepingTicker;
-    }
 
 
     @Inject(
@@ -55,7 +44,7 @@ public class CampfireBlockEntityMixin extends BlockEntity implements SleepingBlo
             at = @At(value = "INVOKE", target = "Lnet/minecraft/core/NonNullList;set(ILjava/lang/Object;)Ljava/lang/Object;")
     )
     private void wakeUpOnAddItem(ServerLevel serverLevel, LivingEntity livingEntity, ItemStack itemStack, CallbackInfoReturnable<Boolean> cir) {
-        this.wakeUpNow();
+        this.lithium$stopSleeping();
     }
 
     @Inject(
@@ -63,6 +52,6 @@ public class CampfireBlockEntityMixin extends BlockEntity implements SleepingBlo
             at = @At(value = "RETURN")
     )
     private void wakeUpOnReadNbt(ValueInput valueInput, CallbackInfo ci) {
-        this.wakeUpNow();
+        this.lithium$stopSleeping();
     }
 }

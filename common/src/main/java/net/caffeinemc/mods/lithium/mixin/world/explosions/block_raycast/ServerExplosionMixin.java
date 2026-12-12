@@ -271,9 +271,9 @@ public abstract class ServerExplosionMixin implements LithiumExplosion {
     private void performRayCast(RandomSource random, double vecX, double vecY, double vecZ, LongOpenHashSet touched) {
         double dist = Math.sqrt((vecX * vecX) + (vecY * vecY) + (vecZ * vecZ));
 
-        double normX = (vecX / dist) * 0.3D;
-        double normY = (vecY / dist) * 0.3D;
-        double normZ = (vecZ / dist) * 0.3D;
+        double normX = (vecX / dist) * 0.3F;
+        double normY = (vecY / dist) * 0.3F;
+        double normZ = (vecZ / dist) * 0.3F;
 
         float strength = this.radius * (0.7F + (random.nextFloat() * 0.6F));
 
@@ -415,14 +415,16 @@ public abstract class ServerExplosionMixin implements LithiumExplosion {
     private void tryMarkBlockForDestruction(float strength, float totalResistance, long posLong, BlockState blockState, int blockX, int blockY, int blockZ, LongOpenHashSet touched) {
         float reducedStrength = strength - totalResistance;
         if (reducedStrength > 0.0F) {
+            BlockPos pos = this.cachedPos.set(blockX, blockY, blockZ);
             if (this.skipAirBlocks != 0 && blockState.isAir()) {
                 if (this.explodedAirPositions != null) {
-                    this.explodedAirPositions.add(posLong);
+                    if (this.damageCalculator.shouldBlockExplode((Explosion) this, this.level, pos, blockState, reducedStrength)) {
+                        this.explodedAirPositions.add(posLong);
+                    }
                 }
                 return;
             }
-            BlockPos pos = this.cachedPos.set(blockX, blockY, blockZ);
-            if (this.damageCalculator.shouldBlockExplode((Explosion) (Object) this, this.level, pos, blockState, reducedStrength)) {
+            if (this.damageCalculator.shouldBlockExplode((Explosion) this, this.level, pos, blockState, reducedStrength)) {
                 touched.add(posLong);
             }
         }

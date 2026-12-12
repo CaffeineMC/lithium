@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.*;
@@ -49,6 +50,10 @@ public class LevelChunkTicksMixin<T> {
     @Shadow
     @Final
     private Queue<ScheduledTick<T>> tickQueue;
+
+    @Shadow
+    @Final
+    private static Comparator<ScheduledTick<?>> SUB_TICK_ORDERING;
 
     @Inject(
             method = { "<init>()V", "<init>(Ljava/util/List;)V" },
@@ -151,6 +156,9 @@ public class LevelChunkTicksMixin<T> {
     @Overwrite
     @Nullable
     public ScheduledTick<T> poll() {
+        if (this.nextTickQueue == null) {
+            return null;
+        }
         ScheduledTick<T> orderedTick = this.nextTickQueue.poll();
         if (orderedTick != null) {
             if (this.nextTickQueue.isEmpty()) {
@@ -238,27 +246,27 @@ public class LevelChunkTicksMixin<T> {
         if (this.pendingTicks != null) {
             list.addAll(this.pendingTicks);
         }
+        List<ScheduledTick<T>> sortedTicks = new ArrayList<>();
         for (OrderedTickQueue<T> nextTickQueue : this.tickQueuesByTimeAndPriority.values()) {
-            for (ScheduledTick<T> orderedTick : nextTickQueue) {
-                list.add(orderedTick.toSavedTick(l));
-            }
+            sortedTicks.addAll(nextTickQueue);
+        }
+        sortedTicks.sort(SUB_TICK_ORDERING);
+
+        for (ScheduledTick<T> orderedTick : sortedTicks) {
+            list.add(orderedTick.toSavedTick(l));
         }
         return list;
     }
-
 
     /**
      * @author 2No2Name
      * @reason use our datastructures
      */
-    @Overwrite
-    public void unpack(long time) {
-        if (this.pendingTicks != null) {
-            int i = -this.pendingTicks.size();
-            for (SavedTick<T> tick : this.pendingTicks) {
-                this.queueTick(tick.unpack(time, i++));
-            }
-        }
-        this.pendingTicks = null;
+    @Redirect(
+            method = "unpack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/ticks/LevelChunkTicks;scheduleUnchecked(Lnet/minecraft/world/ticks/ScheduledTick;)V")
+    )
+    public void unpack(LevelChunkTicks<T> instance, ScheduledTick<T> tick) {
+        //noinspection unchecked
+        ((LevelChunkTicksMixin<T>) (Object) instance).queueTick(tick);
     }
 }

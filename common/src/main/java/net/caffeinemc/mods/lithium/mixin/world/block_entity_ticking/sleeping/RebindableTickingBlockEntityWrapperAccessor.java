@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(targets = "net/minecraft/world/level/chunk/LevelChunk$RebindableTickingBlockEntityWrapper" )
-public interface WrappedBlockEntityTickInvokerAccessor {
+public interface RebindableTickingBlockEntityWrapperAccessor {
     @Invoker("rebind")
     void callSetWrapped(TickingBlockEntity wrapped);
 

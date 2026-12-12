@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import java.nio.file.Paths;
 
-@Mod(value = "lithium")
+@Mod(value = "lithium_gametest")
 public class LithiumGametestNeoForgeMod {
     public static final String LITHIUM_GAMETEST_SNBT_PATH = System.getenv("LITHIUM_GAMETEST_RESOURCES");
 

@@ -31,7 +31,7 @@ public class ServerLevelMixin {
 
     @ModifyVariable(
             method = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/util/random/WeightedList;Lnet/minecraft/core/Holder;)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/ServerExplosion;getHitPlayers()Ljava/util/Map;"),
+            at = @At(value = "NEW", target = "(Lnet/minecraft/world/phys/Vec3;FILjava/util/Optional;Ljava/util/Optional;Lnet/minecraft/util/random/WeightedList;)Lnet/minecraft/network/protocol/game/ClientboundExplodePacket;"),
             name = "blockCount"
     )
     private int runDelayedExplosion(int blockCount, @Local(name = "explosion") ServerExplosion explosion, @Share("explodeOperation") LocalRef<Operation<Integer>> explodeOperation) {
@@ -47,7 +47,7 @@ public class ServerLevelMixin {
             method = "explode(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/damagesource/DamageSource;Lnet/minecraft/world/level/ExplosionDamageCalculator;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/core/particles/ParticleOptions;Lnet/minecraft/util/random/WeightedList;Lnet/minecraft/core/Holder;)V",
             at = @At(value = "INVOKE", target = "Ljava/util/Iterator;hasNext()Z")
     )
-    private boolean runDelayedExplosionWithoutCountingBlocks(Iterator<?> instance, Operation<Boolean> original, @Local(name = "explosion") ServerExplosion explosion, @Share("explodeOperation") LocalRef<Operation<Integer>> explodeOperation) {
+    private boolean runDelayedExplosionWithoutCountingBlocksWhenIterationEnded(Iterator<?> instance, Operation<Boolean> original, @Local(name = "explosion") ServerExplosion explosion, @Share("explodeOperation") LocalRef<Operation<Integer>> explodeOperation) {
         boolean hasNext = original.call(instance);
         if (!hasNext) {
             Operation<Integer> explosionCall = explodeOperation.get();
@@ -55,7 +55,7 @@ public class ServerLevelMixin {
                 if (explosion instanceof LithiumExplosion lithiumExplosion) {
                     lithiumExplosion.lithium$setSkipAirWithoutCounting();
                 }
-                explosionCall.call(explosion);
+                int ignoredBlockCount = explosionCall.call(explosion);
                 explodeOperation.set(null);
             }
         }

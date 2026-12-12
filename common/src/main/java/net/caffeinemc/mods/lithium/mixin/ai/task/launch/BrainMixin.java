@@ -15,10 +15,7 @@ import net.minecraft.world.entity.ai.memory.MemoryMap;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.schedule.Activity;
-import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -38,47 +35,63 @@ public class BrainMixin<E extends LivingEntity> {
     @Final
     private Set<Activity> activeActivities;
 
-    private ArrayList<BehaviorControl<? super E>> possibleTasks;
-    private MaskedList<BehaviorControl<? super E>> runningTasks;
+    @Unique
+    private MaskedList<BehaviorControl<? super E>> possibleBehaviors;
+    @Unique
+    private MaskedList<BehaviorControl<? super E>> runningBehaviors;
 
-    private void onTasksChanged() {
-        this.runningTasks = null;
-        this.onPossibleActivitiesChanged();
+    @Unique
+    private void onBehaviorsAddedOrRemoved() {
+        this.runningBehaviors = null;
+        this.possibleBehaviors = null;
     }
 
-    private void onPossibleActivitiesChanged() {
-        this.possibleTasks = null;
-    }
-
-    private void initPossibleTasks() {
-        this.possibleTasks = new ArrayList<>();
+    @Unique
+    private void onSetActiveActivity() {
+        if (this.possibleBehaviors == null) {
+            return;
+        }
         for (Map<Activity, Set<BehaviorControl<? super E>>> map : this.availableBehaviorsByPriority.values()) {
             for (Map.Entry<Activity, Set<BehaviorControl<? super E>>> entry : map.entrySet()) {
                 Activity activity = entry.getKey();
-                if (!this.activeActivities.contains(activity)) {
-                    continue;
-                }
+                boolean isPossible = this.activeActivities.contains(activity);
                 Set<BehaviorControl<? super E>> set = entry.getValue();
                 for (BehaviorControl<? super E> task : set) {
-                    //noinspection UseBulkOperation
-                    this.possibleTasks.add(task);
+                    this.possibleBehaviors.setVisible(task, isPossible);
                 }
             }
         }
     }
 
-    private ArrayList<BehaviorControl<? super E>> getPossibleTasks() {
-        if (this.possibleTasks == null) {
-            this.initPossibleTasks();
+    @Unique
+    private void initPossibleBehaviors() {
+        this.possibleBehaviors = new MaskedList<>();
+        for (Map<Activity, Set<BehaviorControl<? super E>>> map : this.availableBehaviorsByPriority.values()) {
+            for (Map.Entry<Activity, Set<BehaviorControl<? super E>>> entry : map.entrySet()) {
+                Activity activity = entry.getKey();
+                boolean isPossible = this.activeActivities.contains(activity);
+                Set<BehaviorControl<? super E>> set = entry.getValue();
+                for (BehaviorControl<? super E> task : set) {
+                    this.possibleBehaviors.add(task);
+                    this.possibleBehaviors.setVisible(task, isPossible);
+                }
+            }
         }
-        return this.possibleTasks;
+    }
+
+    @Unique
+    private MaskedList<BehaviorControl<? super E>> getPossibleBehaviors() {
+        if (this.possibleBehaviors == null) {
+            this.initPossibleBehaviors();
+        }
+        return this.possibleBehaviors;
     }
 
     private MaskedList<BehaviorControl<? super E>> getCurrentlyRunningTasks() {
-        if (this.runningTasks == null) {
+        if (this.runningBehaviors == null) {
             this.initCurrentlyRunningTasks();
         }
-        return this.runningTasks;
+        return this.runningBehaviors;
     }
 
     private void initCurrentlyRunningTasks() {
@@ -91,7 +104,7 @@ public class BrainMixin<E extends LivingEntity> {
                 }
             }
         }
-        this.runningTasks = list;
+        this.runningBehaviors = list;
     }
 
     /**
@@ -101,7 +114,9 @@ public class BrainMixin<E extends LivingEntity> {
     @Overwrite
     private void startEachNonRunningBehavior(ServerLevel world, E entity) {
         long startTime = world.getGameTime();
-        for (BehaviorControl<? super E> task : this.getPossibleTasks()) {
+        MaskedList<BehaviorControl<? super E>> possibleTasks = this.getPossibleBehaviors();
+        //The iterator will automatically handle changes in active activities to act like vanilla. See onSetActiveActivity()
+        for (BehaviorControl<? super E> task : possibleTasks) {
             if (task.getStatus() == Behavior.Status.STOPPED) {
                 task.tryStart(world, entity, startTime);
             }
@@ -125,7 +140,7 @@ public class BrainMixin<E extends LivingEntity> {
             at = @At("RETURN")
     )
     private void reinitializeBrainCollections(Collection memoryTypes, Collection sensorTypes, List activities, MemoryMap memories, RandomSource randomSource, CallbackInfo ci) {
-        this.onTasksChanged();
+        this.onBehaviorsAddedOrRemoved();
     }
 
     @Inject(
@@ -133,7 +148,7 @@ public class BrainMixin<E extends LivingEntity> {
             at = @At("RETURN")
     )
     private void reinitializeTasksSorted(Activity activity, ImmutableList<? extends Pair<Integer, ? extends BehaviorControl<?>>> indexedTasks, Set<Pair<MemoryModuleType<?>, MemoryStatus>> requiredMemories, Set<MemoryModuleType<?>> forgettingMemories, CallbackInfo ci) {
-        this.onTasksChanged();
+        this.onBehaviorsAddedOrRemoved();
     }
 
     @Inject(
@@ -141,7 +156,7 @@ public class BrainMixin<E extends LivingEntity> {
             at = @At("RETURN")
     )
     private void reinitializeTasksSorted(CallbackInfo ci) {
-        this.onTasksChanged();
+        this.onBehaviorsAddedOrRemoved();
     }
 
     @Inject(
@@ -152,8 +167,8 @@ public class BrainMixin<E extends LivingEntity> {
                     shift = At.Shift.AFTER
             )
     )
-    private void onPossibleActivitiesChanged(Activity except, CallbackInfo ci) {
-        this.onPossibleActivitiesChanged();
+    private void onSetActiveActivity(Activity except, CallbackInfo ci) {
+        this.onSetActiveActivity();
     }
 
 
@@ -166,8 +181,8 @@ public class BrainMixin<E extends LivingEntity> {
             locals = LocalCapture.CAPTURE_FAILHARD
     )
     private void removeStoppedTask(ServerLevel world, E entity, CallbackInfo ci, long l, Iterator<?> it, BehaviorControl<? super E> task) {
-        if (this.runningTasks != null) {
-            this.runningTasks.setVisible(task, false);
+        if (this.runningBehaviors != null) {
+            this.runningBehaviors.setVisible(task, false);
         }
     }
 
@@ -181,8 +196,8 @@ public class BrainMixin<E extends LivingEntity> {
             locals = LocalCapture.CAPTURE_FAILHARD
     )
     private void removeTaskIfStopped(ServerLevel world, E entity, CallbackInfo ci, long l, Iterator<?> it, BehaviorControl<? super E> task) {
-        if (this.runningTasks != null && task.getStatus() != Behavior.Status.RUNNING) {
-            this.runningTasks.setVisible(task, false);
+        if (this.runningBehaviors != null && task.getStatus() != Behavior.Status.RUNNING) {
+            this.runningBehaviors.setVisible(task, false);
         }
     }
 
@@ -195,8 +210,8 @@ public class BrainMixin<E extends LivingEntity> {
             )
     )
     private BehaviorControl<? super E> addStartedTasks(BehaviorControl<? super E> task) {
-        if (this.runningTasks != null && task.getStatus() == Behavior.Status.RUNNING) {
-            this.runningTasks.setVisible(task, true);
+        if (this.runningBehaviors != null && task.getStatus() == Behavior.Status.RUNNING) {
+            this.runningBehaviors.setVisible(task, true);
         }
         return task;
     }

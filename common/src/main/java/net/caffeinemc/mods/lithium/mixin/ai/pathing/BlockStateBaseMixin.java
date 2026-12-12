@@ -12,11 +12,15 @@ import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import org.apache.commons.lang3.Validate;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockStateBaseMixin implements BlockStatePathingCache {
+
     //TODO this is only initialized if block state flags are initialized too. This should have its own initialization call
+    @Unique
     private PathType pathNodeType = null;
+    @Unique
     private PathType pathNodeTypeNeighbor = null;
 
     @Override

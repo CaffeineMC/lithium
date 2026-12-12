@@ -40,8 +40,8 @@ public abstract class RaiderMixin extends Entity {
         };
     }
 
-    public RaiderMixin(EntityType<?> type, Level world) {
-        super(type, world);
+    public RaiderMixin(EntityType<?> type, Level level) {
+        super(type, level);
     }
 
     @Redirect(

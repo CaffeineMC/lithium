@@ -29,9 +29,6 @@ public abstract class EntityMixin implements VicinityCacheProvider {
     @Shadow
     private EntityDimensions dimensions;
 
-    protected EntityMixin(EntityDimensions dimensions) {
-        this.dimensions = dimensions;
-    }
 
     /**
      * @author 2No2Name

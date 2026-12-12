@@ -3,8 +3,8 @@ import me.modmuss50.mpp.ReleaseType
 plugins {
     id("java")
     id("idea")
-    id("net.fabricmc.fabric-loom") version ("1.17-SNAPSHOT")
-    id("net.caffeinemc.mixin-config-plugin") version ("1.0-SNAPSHOT")
+    id("net.fabricmc.fabric-loom") version ("1.19-SNAPSHOT")
+    id("net.caffeinemc.mixin-config-plugin") version ("1.0")
 }
 
 val MINECRAFT_COMPILE_VERSION: String by rootProject.extra
@@ -69,7 +69,10 @@ dependencies {
 
     implementation("com.google.code.findbugs:jsr305:3.0.1")
 
-    compileOnly("net.caffeinemc:mixin-config-plugin:1.0-SNAPSHOT")
+    implementation(project.project(":common").sourceSets.getByName("api").output)
+    implementation(project.project(":common").sourceSets.getByName("main").output)
+
+    compileOnly("net.caffeinemc:mixin-config-plugin:1.0")
 
     testImplementation("net.fabricmc:fabric-loader-junit:${FABRIC_LOADER_VERSION}")
 }
@@ -115,14 +118,6 @@ sourceSets {
     val main by getting
     val parent = project(":common").sourceSets.getByName("gametest")
 
-    main {
-        java.srcDirs(
-                project(":common").sourceSets.getByName("api").java.srcDirs,
-                project(":common").sourceSets.getByName("main").java.srcDirs
-        )
-        resources.srcDirs(project(":common").sourceSets.getByName("main").resources.srcDirs)
-    }
-
     val gametest by getting {
         java.srcDir("src/gametest/java")
         resources.srcDir("src/gametest/resources")
@@ -133,7 +128,6 @@ sourceSets {
         runtimeClasspath += main.output
         compileClasspath += parent.compileClasspath
         runtimeClasspath += parent.runtimeClasspath
-        java.srcDirs(parent.java.srcDirs)
     }
 
     test {
@@ -186,6 +180,17 @@ loom {
             source(sourceSets["gametest"])
             environmentVariable("LITHIUM_GAMETEST_RESOURCES", project(":common").file("src/gametest/resources").path)
         }
+
+        register("vanillaGameTest") {
+            server()
+            name = "Vanilla Game Test Server"
+            vmArg("-Dfabric-api.gametest")
+            runDir = "run/vanillaGametestServer"
+            source(sourceSets["gametest"])
+            vmArg("-Dlithium.test.disable_all_mixins=true")
+            environmentVariable("LITHIUM_GAMETEST_RESOURCES", project(":common").file("src/gametest/resources").path)
+        }
+
         val clientGameTest by getting {
             client()
             name = "Game Test Client"
@@ -194,11 +199,22 @@ loom {
             source(sourceSets["gametest"])
             environmentVariable("LITHIUM_GAMETEST_RESOURCES", project(":common").file("src/gametest/resources").path)
         }
+
+        register("vanillaClientGameTest") {
+            client()
+            name = "Vanilla Game Test Client"
+            vmArg("-Dfabric-api.gametest")
+            runDir = "run/vanillaGametestClient"
+            source(sourceSets["gametest"])
+            vmArg("-Dlithium.test.disable_all_mixins=true")
+            environmentVariable("LITHIUM_GAMETEST_RESOURCES", project(":common").file("src/gametest/resources").path)
+        }
     }
 }
 
 tasks {
     processResources {
+        from(project.project(":common").sourceSets.main.get().resources)
         inputs.property("version", project.version)
 
         filesMatching("fabric.mod.json") {
@@ -212,6 +228,7 @@ tasks {
     jar {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 
+        from(zipTree(project.project(":common").tasks.jar.get().archiveFile))
         destinationDirectory = rootDir.resolve("build").resolve("libs")
     }
 }
@@ -228,6 +245,7 @@ tasks.named<net.caffeinemc.gradle.CreateMixinConfigTask>("fabricCreateMixinConfi
     inputFiles.set(
             listOf(
                     tasks.named("compileJava", JavaCompile::class).get().destinationDirectory.get(),
+                    project(":common").tasks.named("compileJava", JavaCompile::class).get().destinationDirectory.get(),
             )
     )
     includeFiles.set(file("src/main/java/net/caffeinemc/mods/lithium"))
@@ -238,6 +256,7 @@ tasks.named<net.caffeinemc.gradle.CreateMixinConfigTask>("fabricCreateMixinConfi
     modShortName = "Lithium"
 
     dependsOn("compileJava")
+    dependsOn(project(":common").tasks.named("compileJava", JavaCompile::class))
 
     doLast {
         copy {
@@ -269,29 +288,31 @@ publishMods {
     modLoaders.add("fabric")
     modLoaders.add("quilt")
 
-    if (publishToCurseforge) {
-        curseforge {
-            accessToken = providers.environmentVariable("CURSEFORGE_API_KEY")
-            projectId = "360438"
-            minecraftVersionRange {
-                start = "$MC_PUBLISHING_MIN_VERSION"
-                end = "$MC_PUBLISHING_MAX_VERSION"
+    try {
+        if (publishToCurseforge) {
+            curseforge {
+                accessToken = providers.environmentVariable("CURSEFORGE_API_KEY")
+                projectId = "360438"
+                minecraftVersionRange {
+                    start = "$MC_PUBLISHING_MIN_VERSION"
+                    end = "$MC_PUBLISHING_MAX_VERSION"
+                }
+                displayName = "Lithium $mcDisplayVersionLithiumVersion for Fabric"
+                client = true
+                server = true
             }
-            displayName = "Lithium $mcDisplayVersionLithiumVersion for Fabric"
-            client = true
-            server = true
         }
-    }
-
-    if (publishToModrinth) {
-        modrinth {
-            accessToken = providers.environmentVariable("MODRINTH_API_KEY")
-            projectId = "gvQqBUqZ"
-            minecraftVersionRange {
-                start = "$MC_PUBLISHING_MIN_VERSION"
-                end = "$MC_PUBLISHING_MAX_VERSION"
+    } finally {
+        if (publishToModrinth) {
+            modrinth {
+                accessToken = providers.environmentVariable("MODRINTH_API_KEY")
+                projectId = "gvQqBUqZ"
+                minecraftVersionRange {
+                    start = "$MC_PUBLISHING_MIN_VERSION"
+                    end = "$MC_PUBLISHING_MAX_VERSION"
+                }
+                displayName = "Lithium $MOD_VERSION for Fabric"
             }
-            displayName = "Lithium $MOD_VERSION for Fabric"
         }
     }
 }

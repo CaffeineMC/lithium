@@ -3,6 +3,7 @@ package net.caffeinemc.mods.lithium.common.util.collections;
 import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.NoSuchElementException;
 
 public class BucketedList<T> extends AbstractList<T> {
     final ArrayList<T>[] buckets;
@@ -39,11 +40,13 @@ public class BucketedList<T> extends AbstractList<T> {
 
             @Override
             public T next() {
-                if (this.bucketList == null || this.bucketList.size() <= this.index) {
+                if (!this.hasNext()) {
+                    throw new NoSuchElementException();
+                }
+                while (this.bucketList == null || this.bucketList.size() <= this.index) {
                     this.bucketIndex++;
                     this.bucketList = BucketedList.this.buckets[this.bucketIndex];
                     this.index = 0;
-                    return this.next();
                 }
                 this.consumed++;
                 return this.bucketList.get(this.index++);

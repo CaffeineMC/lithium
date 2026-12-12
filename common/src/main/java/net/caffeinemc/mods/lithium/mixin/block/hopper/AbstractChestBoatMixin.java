@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(value = AbstractChestBoat.class, priority = 2000)
 // Apply this mixin after other mixins, so the fallback is our Intrinsic not being applied
 public abstract class AbstractChestBoatMixin extends Entity {
-    public AbstractChestBoatMixin(EntityType<?> type, Level world) {
-        super(type, world);
+    public AbstractChestBoatMixin(EntityType<?> type, Level level) {
+        super(type, level);
     }
 
     @Intrinsic()
