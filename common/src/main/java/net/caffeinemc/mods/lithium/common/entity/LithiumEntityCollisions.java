@@ -4,6 +4,7 @@ import com.google.common.collect.AbstractIterator;
 import net.caffeinemc.mods.lithium.common.entity.movement.ChunkAwareBlockCollisionSweeper;
 import net.caffeinemc.mods.lithium.common.entity.movement.ChunkAwareBlockCollisionSweeperVoxelShape;
 import net.caffeinemc.mods.lithium.common.util.Pos;
+import net.caffeinemc.mods.lithium.common.util.collections.ScratchList;
 import net.caffeinemc.mods.lithium.common.world.WorldHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,13 +32,6 @@ import java.util.List;
 
 public class LithiumEntityCollisions {
     public static final double EPSILON = 1.0E-7D;
-    private static final int MAX_CACHED_CANDIDATES = 256;
-    private static final ThreadLocal<CollisionCandidateBuffer> COLLISION_CANDIDATES = ThreadLocal.withInitial(CollisionCandidateBuffer::new);
-
-    private static final class CollisionCandidateBuffer {
-        // Null while a query owns the list, including while a mod's collision callback is running.
-        private @Nullable ArrayList<Entity> available = new ArrayList<>();
-    }
 
     /**
      * [VanillaCopy] CollisionView#getBlockCollisions(Entity, Box)
@@ -64,55 +58,37 @@ public class LithiumEntityCollisions {
      * @return True if the box (possibly that of an entity's) collided with any other hard entities
      */
     public static boolean doesBoxCollideWithHardEntities(EntityGetter view, @Nullable Entity entity, AABB box) {
-        return collectHardEntityCollisions(view, entity, box, null);
+        if (isBoxEmpty(box)) {
+            return false;
+        }
+
+        try (var scratch = ScratchList.<Entity>acquire()) {
+            // Finish collecting before collision callbacks can move or remove entities.
+            List<Entity> candidates = WorldHelper.getEntitiesForCollision(view, box.inflate(EPSILON), entity, scratch.list);
+            for (int i = 0; i < candidates.size(); i++) {
+                Entity other = candidates.get(i);
+                if (canCollide(entity, other)) {
+                    // The lazy iterator also evaluated the first shape on hasNext().
+                    Shapes.create(other.getBoundingBox());
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /**
      * Appends the collision shapes of hard entities to the caller's list.
      */
     public static void appendEntityCollisions(List<VoxelShape> entityCollisions, Level world, Entity entity, AABB box) {
-        collectHardEntityCollisions(world, entity, box, entityCollisions);
-    }
-
-    /** With no output list, stops at the first hard collision instead of appending shapes. */
-    private static boolean collectHardEntityCollisions(EntityGetter view, @Nullable Entity entity, AABB box, @Nullable List<VoxelShape> shapes) {
         if (isBoxEmpty(box)) {
-            return false;
+            return;
         }
-        CollisionCandidateBuffer buffer = COLLISION_CANDIDATES.get();
-        ArrayList<Entity> scratch = buffer.available;
-        buffer.available = null;
-        try {
-            // Finish the section and multipart query before running collision callbacks: they can move or remove entities.
-            List<Entity> candidates = WorldHelper.getEntitiesForCollision(view, box.inflate(EPSILON), entity, scratch);
-            if (shapes != null && candidates != scratch) {
-                // A custom EntityGetter can return its own list. Keep its iteration semantics for the append path.
-                for (Entity other : candidates) {
-                    if (canCollide(entity, other)) {
-                        shapes.add(Shapes.create(other.getBoundingBox()));
-                    }
-                }
-            } else {
-                for (int i = 0; i < candidates.size(); i++) {
-                    Entity other = candidates.get(i);
-                    if (canCollide(entity, other)) {
-                        // The original iterator called both hooks even when the caller only asked hasNext().
-                        VoxelShape shape = Shapes.create(other.getBoundingBox());
-                        if (shapes == null) {
-                            return true;
-                        }
-                        shapes.add(shape);
-                    }
-                }
-            }
-            return false;
-        } finally {
-            if (scratch != null) {
-                if (scratch.size() > MAX_CACHED_CANDIDATES) {
-                    COLLISION_CANDIDATES.remove();
-                } else {
-                    scratch.clear();
-                    buffer.available = scratch;
+
+        try (var scratch = ScratchList.<Entity>acquire()) {
+            for (Entity other : WorldHelper.getEntitiesForCollision(world, box.inflate(EPSILON), entity, scratch.list)) {
+                if (canCollide(entity, other)) {
+                    entityCollisions.add(Shapes.create(other.getBoundingBox()));
                 }
             }
         }
