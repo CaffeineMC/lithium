@@ -18,6 +18,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.function.BiFunction;
@@ -67,6 +68,7 @@ public sealed abstract class BlockHitFactory implements BiFunction<ClipContext, 
 
     public static final class EntityExplosion extends BlockHitFactory {
         private final DirectMappedPos2AABBsCache cache;
+        private AABB[] fullBlock;
 
         public EntityExplosion(Level level) {
             super(level);
@@ -85,8 +87,13 @@ public sealed abstract class BlockHitFactory implements BiFunction<ClipContext, 
                 collisionShape1 = state.getCollisionShape(this.level, blockPos, ((ClipContextAccess) clipContext).lithium$getCollisionContext());
                 if (collisionShape1.isEmpty()) {
                     aabbs = ArrayConstants.EMPTY_AABBS;
+                } else if (collisionShape1 == Shapes.block() && this.fullBlock != null) {
+                    aabbs = this.fullBlock;
                 } else {
                     aabbs = collisionShape1.toAabbs().toArray(AABB[]::new);
+                    if (collisionShape1 == Shapes.block()) {
+                        this.fullBlock = aabbs;
+                    }
                 }
 
                 this.cache.cacheEntry(aabbs, posLong);
