@@ -3,6 +3,7 @@ package net.caffeinemc.mods.lithium.mixin.ai.poi;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import net.caffeinemc.mods.lithium.common.util.Distances;
+import net.caffeinemc.mods.lithium.common.util.collections.ScratchList;
 import net.caffeinemc.mods.lithium.common.world.interests.PoiOrdering;
 import net.caffeinemc.mods.lithium.common.world.interests.PointOfInterestSetExtended;
 import net.caffeinemc.mods.lithium.common.world.interests.PointOfInterestStorageExtended;
@@ -55,20 +56,20 @@ public abstract class PoiManagerMixin extends SectionStorage<PoiSection, PoiSect
     public Optional<BlockPos> getRandom(Predicate<Holder<PoiType>> typePredicate, Predicate<BlockPos> posPredicate,
                                         PoiManager.Occupancy status, BlockPos pos, int radius,
                                         RandomSource rand) {
-        ArrayList<PoiRecord> list = this.withinSquareInL2Range(typePredicate, pos, radius, status);
+        try (var scratch = ScratchList.<PoiRecord>acquire()) {
+            ArrayList<PoiRecord> list = scratch.list;
+            this.collectWithinSquareInL2Range(typePredicate, pos, radius, status, list);
 
-        for (int i = list.size() - 1; i >= 0; i--) {
-            //shuffle by swapping randomly
-            PoiRecord currentPOI = list.set(rand.nextInt(i + 1), list.get(i));
-            list.set(i, currentPOI); //Move to the end of the unconsumed part of the list
-
-            //consume while shuffling, abort shuffling when result found
-            if (posPredicate.test(currentPOI.getPos())) {
-                return Optional.of(currentPOI.getPos());
+            for (int i = list.size() - 1; i >= 0; i--) {
+                // Shuffle while consuming, stopping at the first match.
+                PoiRecord currentPOI = list.set(rand.nextInt(i + 1), list.get(i));
+                list.set(i, currentPOI);
+                if (posPredicate.test(currentPOI.getPos())) {
+                    return Optional.of(currentPOI.getPos());
+                }
             }
+            return Optional.empty();
         }
-
-        return Optional.empty();
     }
 
 
@@ -235,7 +236,10 @@ public abstract class PoiManagerMixin extends SectionStorage<PoiSection, PoiSect
     @Overwrite
     public long getCountInRange(Predicate<Holder<PoiType>> predicate, BlockPos pos, int radius,
                                 PoiManager.Occupancy status) {
-        return this.withinSquareInL2Range(predicate, pos, radius, status).size();
+        try (var scratch = ScratchList.<PoiRecord>acquire()) {
+            this.collectWithinSquareInL2Range(predicate, pos, radius, status, scratch.list);
+            return scratch.list.size();
+        }
     }
 
     /**
@@ -278,8 +282,8 @@ public abstract class PoiManagerMixin extends SectionStorage<PoiSection, PoiSect
 
 
     @Unique
-    private ArrayList<PoiRecord> withinSquareInL2Range(Predicate<Holder<PoiType>> predicate, BlockPos origin,
-                                                       int radius, PoiManager.Occupancy status) {
+    private void collectWithinSquareInL2Range(Predicate<Holder<PoiType>> predicate, BlockPos origin, int radius,
+                                               PoiManager.Occupancy status, ArrayList<PoiRecord> points) {
         int radiusSq = Math.multiplyExact(radius, radius);
 
         int minChunkX = origin.getX() - radius - 1 >> 4;
@@ -288,7 +292,6 @@ public abstract class PoiManagerMixin extends SectionStorage<PoiSection, PoiSect
         int maxChunkX = origin.getX() + radius + 1 >> 4;
         int maxChunkZ = origin.getZ() + radius + 1 >> 4;
 
-        ArrayList<PoiRecord> points = new ArrayList<>();
         Consumer<PoiRecord> collector = point -> {
             if (Distances.isWithinSphereRadius(origin, radiusSq, point.getPos())) {
                 points.add(point);
@@ -302,8 +305,6 @@ public abstract class PoiManagerMixin extends SectionStorage<PoiSection, PoiSect
                 }
             }
         }
-
-        return points;
     }
 
 }
