@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ReferenceAVLTreeMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+import net.caffeinemc.mods.lithium.common.util.collections.ScratchList;
 import net.caffeinemc.mods.lithium.common.world.scheduler.OrderedTickQueue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.ticks.LevelChunkTicks;
@@ -246,14 +247,21 @@ public class LevelChunkTicksMixin<T> {
         if (this.pendingTicks != null) {
             list.addAll(this.pendingTicks);
         }
-        List<ScheduledTick<T>> sortedTicks = new ArrayList<>();
-        for (OrderedTickQueue<T> nextTickQueue : this.tickQueuesByTimeAndPriority.values()) {
-            sortedTicks.addAll(nextTickQueue);
+        if (this.tickQueuesByTimeAndPriority.isEmpty()) {
+            return list;
         }
-        sortedTicks.sort(SUB_TICK_ORDERING);
 
-        for (ScheduledTick<T> orderedTick : sortedTicks) {
-            list.add(orderedTick.toSavedTick(l));
+        try (var scratch = ScratchList.<ScheduledTick<T>>acquire()) {
+            for (OrderedTickQueue<T> queue : this.tickQueuesByTimeAndPriority.values()) {
+                // addAll would ask each queue for a temporary array.
+                for (ScheduledTick<T> tick : queue) {
+                    scratch.list.add(tick);
+                }
+            }
+            scratch.list.sort(SUB_TICK_ORDERING);
+            for (ScheduledTick<T> tick : scratch.list) {
+                list.add(tick.toSavedTick(l));
+            }
         }
         return list;
     }
