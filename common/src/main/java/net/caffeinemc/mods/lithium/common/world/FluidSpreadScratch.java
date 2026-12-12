@@ -16,6 +16,7 @@ public final class FluidSpreadScratch implements AutoCloseable {
     public final Byte2ByteOpenHashMap first = new Byte2ByteOpenHashMap();
     public final Byte2ByteOpenHashMap second = new Byte2ByteOpenHashMap();
     public final Byte2BooleanOpenHashMap holes = new Byte2BooleanOpenHashMap();
+    public boolean usedFrontiers;
 
     private FluidSpreadScratch(int size) {
         this.blocks = new BlockState[size];
@@ -39,12 +40,16 @@ public final class FluidSpreadScratch implements AutoCloseable {
     @Override
     public void close() {
         Arrays.fill(this.blocks, null);
-        this.holes.clear();
-        this.first.clear();
-        this.second.clear();
-        // The two frontiers are iterated. A larger table left by a previous search changes the visit order.
-        if (this.first.trim(Hash.DEFAULT_INITIAL_SIZE) && this.second.trim(Hash.DEFAULT_INITIAL_SIZE)) {
-            SPARE.set(this);
+        if (this.usedFrontiers) {
+            this.usedFrontiers = false;
+            this.holes.clear();
+            this.first.clear();
+            this.second.clear();
+            // A larger table left by a previous search changes the frontier iteration order.
+            if (!this.first.trim(Hash.DEFAULT_INITIAL_SIZE) || !this.second.trim(Hash.DEFAULT_INITIAL_SIZE)) {
+                return;
+            }
         }
+        SPARE.set(this);
     }
 }

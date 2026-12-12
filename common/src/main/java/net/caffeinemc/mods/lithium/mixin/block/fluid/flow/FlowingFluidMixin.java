@@ -213,6 +213,7 @@ public abstract class FlowingFluidMixin {
         // Which direct neighbors of the pos are previous node on the path from center - 4 bits
 
         BlockState[] blockStateCache = scratch.blocks;
+        scratch.usedFrontiers = true;
         Byte2ByteOpenHashMap prevPositions = scratch.first;
         Byte2ByteOpenHashMap currentPositions = scratch.second;
         Byte2BooleanOpenHashMap holeCache = scratch.holes;
