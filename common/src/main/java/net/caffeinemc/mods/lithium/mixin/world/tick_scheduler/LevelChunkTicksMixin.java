@@ -253,10 +253,7 @@ public class LevelChunkTicksMixin<T> {
 
         try (var scratch = ScratchList.<ScheduledTick<T>>acquire()) {
             for (OrderedTickQueue<T> queue : this.tickQueuesByTimeAndPriority.values()) {
-                // addAll would ask each queue for a temporary array.
-                for (ScheduledTick<T> tick : queue) {
-                    scratch.list.add(tick);
-                }
+                queue.appendTo(scratch.list);
             }
             scratch.list.sort(SUB_TICK_ORDERING);
             for (ScheduledTick<T> tick : scratch.list) {

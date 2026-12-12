@@ -68,6 +68,16 @@ public class OrderedTickQueue<T> extends AbstractQueue<ScheduledTick<T>> {
         };
     }
 
+    /** Copy the active range directly into the shared sort buffer, in iterator order. */
+    public void appendTo(ArrayList<ScheduledTick<T>> buffer) {
+        if (!this.isEmpty()) {
+            this.sort();
+            for (int i = this.firstIndex; i < this.lastIndexExclusive; i++) {
+                buffer.add(this.arr[i]);
+            }
+        }
+    }
+
     @Override
     public ScheduledTick<T> poll() {
         if (this.isEmpty()) {
