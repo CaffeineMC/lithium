@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.bytes.Byte2ByteMap;
 import it.unimi.dsi.fastutil.bytes.Byte2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import net.caffeinemc.mods.lithium.common.util.DirectionConstants;
+import net.caffeinemc.mods.lithium.common.world.FluidSpreadScratch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -113,7 +114,16 @@ public abstract class FlowingFluidMixin {
             //Fall back to vanilla code in case the search radius is too large
             return;
         }
-        BlockState[] blockStateCache = new BlockState[numIndicesFromRadius];
+        try (var scratch = FluidSpreadScratch.acquire(numIndicesFromRadius)) {
+            this.lithium$collectSpread(world, pos, state, searchRadius, scratch, flowResultByDirection);
+        }
+        cir.setReturnValue(flowResultByDirection);
+    }
+
+    @Unique
+    private void lithium$collectSpread(ServerLevel world, BlockPos pos, BlockState state, int searchRadius,
+                                       FluidSpreadScratch scratch, Map<Direction, FluidState> flowResultByDirection) {
+        BlockState[] blockStateCache = scratch.blocks;
 
         Direction onlyPossibleFlowDirection = null;
         BlockPos onlyBlockPos = null;
@@ -129,8 +139,7 @@ public abstract class FlowingFluidMixin {
                     onlyBlockPos = flowTargetPos;
                     onlyBlockState = flowTargetBlock;
                 } else {
-                    this.calculateComplexFluidFlowDirections(world, pos, state, blockStateCache, flowResultByDirection);
-                    cir.setReturnValue(flowResultByDirection);
+                    this.calculateComplexFluidFlowDirections(world, pos, state, scratch, flowResultByDirection);
                     return;
                 }
             }
@@ -146,7 +155,6 @@ public abstract class FlowingFluidMixin {
                 }
             }
         }
-        cir.setReturnValue(flowResultByDirection);
     }
 
     /**
@@ -188,7 +196,8 @@ public abstract class FlowingFluidMixin {
     }
 
     @Unique
-    private void calculateComplexFluidFlowDirections(ServerLevel world, BlockPos startPos, BlockState startState, BlockState[] blockStateCache, Map<Direction, FluidState> flowResultByDirection) {
+    private void calculateComplexFluidFlowDirections(ServerLevel world, BlockPos startPos, BlockState startState,
+                                                     FluidSpreadScratch scratch, Map<Direction, FluidState> flowResultByDirection) {
         //Search like breadth-first-search for paths the fluid can flow
         //Only move in directions the fluid can move (e.g. block can contain / be replaced by fluid) (vanilla conditions)
         //For each node remember the first move step (direction) of the paths that led to this node
@@ -203,9 +212,10 @@ public abstract class FlowingFluidMixin {
         // Which direct neighbors of the center are on a shortest-path to this location - 4 bits
         // Which direct neighbors of the pos are previous node on the path from center - 4 bits
 
-        Byte2ByteOpenHashMap prevPositions = new Byte2ByteOpenHashMap();
-        Byte2ByteOpenHashMap currentPositions = new Byte2ByteOpenHashMap();
-        Byte2BooleanOpenHashMap holeCache = new Byte2BooleanOpenHashMap();
+        BlockState[] blockStateCache = scratch.blocks;
+        Byte2ByteOpenHashMap prevPositions = scratch.first;
+        Byte2ByteOpenHashMap currentPositions = scratch.second;
+        Byte2BooleanOpenHashMap holeCache = scratch.holes;
         byte holeAccess = 0;
         int searchRadius = this.getSlopeFindDistance(world) + 1;
 
