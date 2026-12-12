@@ -2,6 +2,7 @@ package net.caffeinemc.mods.lithium.common.util.collections;
 
 import it.unimi.dsi.fastutil.ints.IntIterable;
 import it.unimi.dsi.fastutil.ints.IntIterator;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongIterable;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import net.minecraft.core.BlockPos;
@@ -12,14 +13,17 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.BitSet;
-import java.util.Collections;
 
 public class FixedChunkAccessSectionBitBuffer {
+    private static final ThreadLocal<FixedChunkAccessSectionBitBuffer> SPARE = new ThreadLocal<>();
+
     public final int xMin, yMin, zMin;
     public final int xLength, yLength, zLength, numChunks, numSections;
 
     public final BitSet chunkSectionBits;
     public final ArrayList<ChunkAccess> chunkAccesses;
+    public final LongArrayList matchingChunks;
+    private boolean released;
 
     public FixedChunkAccessSectionBitBuffer(int x0, int x1, int y0, int y1, int z0, int z1) {
         this.xMin = Math.min(x0, x1);
@@ -33,8 +37,36 @@ public class FixedChunkAccessSectionBitBuffer {
         this.numChunks = xLength * zLength;
         this.numSections = yLength * xLength * zLength;
 
-        this.chunkSectionBits = new BitSet(numSections);
-        this.chunkAccesses = new ArrayList<>(Collections.nCopies(xLength * zLength,null));
+        FixedChunkAccessSectionBitBuffer spare = this.isCacheable() ? SPARE.get() : null;
+        if (spare == null) {
+            this.chunkSectionBits = new BitSet(this.numSections);
+            this.chunkAccesses = new ArrayList<>(this.numChunks);
+            this.matchingChunks = new LongArrayList();
+        } else {
+            SPARE.set(null);
+            this.chunkSectionBits = spare.chunkSectionBits;
+            this.chunkAccesses = spare.chunkAccesses;
+            this.matchingChunks = spare.matchingChunks;
+        }
+        this.chunkAccesses.ensureCapacity(this.numChunks);
+        for (int i = 0; i < this.numChunks; i++) {
+            this.chunkAccesses.add(null);
+        }
+    }
+
+    private boolean isCacheable() {
+        return this.numChunks <= 256 && this.numSections <= 4096;
+    }
+
+    /** Only the backing storage is reused. Do not access this buffer or its lists after release. */
+    public void release() {
+        if (!this.released && this.isCacheable()) {
+            this.released = true;
+            this.chunkAccesses.clear();
+            this.chunkSectionBits.clear();
+            this.matchingChunks.clear();
+            SPARE.set(this);
+        }
     }
 
     public FixedChunkAccessSectionBitBuffer(BlockPos center, int horizontalRangeInclusive, int verticalRangeInclusive) {

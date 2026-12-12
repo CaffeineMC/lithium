@@ -119,23 +119,21 @@ public class MaskedList<E> extends AbstractList<E> {
         this.allElements.set(index, null);
         this.numCleared++;
 
-
-        if (this.numCleared * 2 > this.allElements.size()) {
-            ObjectArrayList<E> clonedElements = this.allElements.clone();
-            BitSet clonedVisibleMask = (BitSet) this.visibleMask.clone();
-            this.allElements.clear();
-            this.visibleMask.clear();
+        int size = this.allElements.size();
+        if (this.numCleared * 2 > size) {
+            // The write cursor never overtakes an unread element or visibility bit.
+            int write = 0;
             this.element2Index.clear();
-            for (int i = 0; i < clonedElements.size(); i++) {
-                E element = clonedElements.get(i);
-                if (element == null) {
-                    continue;
+            for (int read = 0; read < size; read++) {
+                E element = this.allElements.get(read);
+                if (element != null) {
+                    this.allElements.set(write, element);
+                    this.visibleMask.set(write, this.visibleMask.get(read));
+                    this.element2Index.put(element, write++);
                 }
-                int newIndex = this.allElements.size();
-                this.allElements.add(element);
-                this.visibleMask.set(newIndex, clonedVisibleMask.get(i));
-                this.element2Index.put(element, newIndex);
             }
+            this.allElements.size(write);
+            this.visibleMask.clear(write, size);
             this.numCleared = 0;
         }
         return true;

@@ -1,5 +1,6 @@
 package net.caffeinemc.mods.lithium.common.ai.non_poi_block_search;
 
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.caffeinemc.mods.lithium.common.util.collections.FixedChunkAccessSectionBitBuffer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -23,7 +24,7 @@ import java.util.function.Predicate;
  *
  * @author jcw780
  */
-public class CheckAndCacheBlockChecker {
+public class CheckAndCacheBlockChecker implements AutoCloseable {
     private final FixedChunkAccessSectionBitBuffer chunkSections2MaybeContainsMatchingBlock;
     private final LevelReader levelReader;
     public final boolean shouldChunkLoad;
@@ -38,6 +39,19 @@ public class CheckAndCacheBlockChecker {
         this.shouldChunkLoad = shouldChunkLoad;
         this.blockStatePredicate = blockStatePredicate;
         this.minSectionY = levelReader.getMinSectionY();
+    }
+
+    @Override
+    public void close() {
+        this.chunkSections2MaybeContainsMatchingBlock.release();
+    }
+
+    /** The returned list belongs to this search and is valid until the checker is closed. */
+    public LongArrayList initializeAndCollectChunks() {
+        LongArrayList chunks = this.chunkSections2MaybeContainsMatchingBlock.matchingChunks;
+        chunks.clear();
+        this.initializeChunks(chunks::addLast);
+        return chunks;
     }
 
     public void initializeChunks() {

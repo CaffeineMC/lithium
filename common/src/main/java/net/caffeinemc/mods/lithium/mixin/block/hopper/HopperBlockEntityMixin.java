@@ -370,14 +370,13 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
         this.extractInventoryEntityFailedSearchTime = Long.MIN_VALUE;
         this.shouldCheckSleep = false;
 
-        List<Container> inventoryEntities = this.extractInventoryEntityTracker.getEntities(this.extractInventoryEntityBox);
-        if (inventoryEntities.isEmpty()) {
+        Container inventory = this.extractInventoryEntityTracker.getRandomEntity(level, this.extractInventoryEntityBox);
+        if (inventory == null) {
             this.extractInventoryEntityFailedSearchTime = this.tickedGameTime;
             //only set unchanged when no entity present. this allows shortcutting this case
             //shortcutting the entity present case requires checking its change counter
             return null;
         }
-        Container inventory = inventoryEntities.get(level.getRandom().nextInt(inventoryEntities.size()));
         if (inventory instanceof LithiumInventory optimizedInventory) {
             LithiumStackList extractInventoryStackList = InventoryHelper.getLithiumStackList(optimizedInventory);
             if (inventory != this.extractInventory || this.extractStackList != extractInventoryStackList) {
@@ -601,13 +600,12 @@ public abstract class HopperBlockEntityMixin extends BlockEntity implements Hopp
         this.insertInventoryEntityFailedSearchTime = Long.MIN_VALUE;
         this.shouldCheckSleep = false;
 
-        List<Container> inventoryEntities = this.insertInventoryEntityTracker.getEntities(this.insertInventoryEntityBox);
-        if (inventoryEntities.isEmpty()) {
+        Container inventory = this.insertInventoryEntityTracker.getRandomEntity(world, this.insertInventoryEntityBox);
+        if (inventory == null) {
             this.insertInventoryEntityFailedSearchTime = this.tickedGameTime;
             //Remember failed entity search timestamp. This allows shortcutting if no entity movement happens.
             return null;
         }
-        Container inventory = inventoryEntities.get(world.getRandom().nextInt(inventoryEntities.size()));
         if (inventory instanceof LithiumInventory optimizedInventory) {
             LithiumStackList insertInventoryStackList = InventoryHelper.getLithiumStackList(optimizedInventory);
             if (inventory != this.insertInventory || this.insertStackList != insertInventoryStackList) {
