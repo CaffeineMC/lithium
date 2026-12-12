@@ -5,8 +5,10 @@
                 "from blocks being blown up or entities being damaged (e.g. wither rose being placed). " +
                 "The explosion counts how many air blocks it would have blown up to spawn the right amount " +
                 "of explosion particles. However, this skips special logic that could have protected the " +
-                "air block, e.g. a floating rail protecting air below it from a TNT minecart explosion."
+                "air block, e.g. a floating rail protecting air below it from a TNT minecart explosion.",
+        depends = @MixinConfigDependency(dependencyPath = "mixin.minimal_nonvanilla")
 )
 package net.caffeinemc.mods.lithium.mixin.world.explosions.block_raycast.skip_air;
 
+import net.caffeinemc.gradle.MixinConfigDependency;
 import net.caffeinemc.gradle.MixinConfigOption;

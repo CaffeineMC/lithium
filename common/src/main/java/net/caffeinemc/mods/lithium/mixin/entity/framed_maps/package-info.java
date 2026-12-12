@@ -4,8 +4,10 @@
                 "framed map while wearing a carved pumpkin and holding the map item in their inventory when they have a " +
                 "client mod that displays player decorations on framed maps. All other players with the same setup may see " +
                 "their player decoration on the map flicker. With this optimization, the carved pumpkin effect should apply " +
-                "to all players equally. This has not been confirmed in testing."
+                "to all players equally. This has not been confirmed in testing.",
+        depends = @MixinConfigDependency(dependencyPath = "mixin.minimal_nonvanilla")
 )
 package net.caffeinemc.mods.lithium.mixin.entity.framed_maps;
 
+import net.caffeinemc.gradle.MixinConfigDependency;
 import net.caffeinemc.gradle.MixinConfigOption;

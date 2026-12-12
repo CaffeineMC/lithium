@@ -41,7 +41,9 @@ Implements a faster POI search
 (default: `true`)  
 Portal search uses the faster POI search and optimized loaded state caching  
 Non-vanilla behavior:
-  Lithium portal search skips unnecessarily accessing the block/chunk of some portal POIs. This causes fewer chunks to be border loaded for a single game tick, which might affect entity cannons that shoot through/into these chunks in that game tick.
+  Lithium portal search skips unnecessarily accessing the block/chunk of some portal POIs. This causes fewer chunks to be border loaded for a single game tick, which might affect entity cannons that shoot through/into these chunks in that game tick.  
+Requirements:
+- `mixin.minimal_nonvanilla=true`  
   
 ### `mixin.ai.poi.tasks`
 (default: `true`)  
@@ -365,7 +367,9 @@ Access entities faster when accessing a relatively small number of entity sectio
 (default: `true`)  
 Avoid map items in item frames performing inventory scanning quadratic in the number of online players. Avoid continuously sending map updates to players that do not have a map when a map is both in an item frame in the same dimension and any player's inventory  
 Non-vanilla behavior:
-  In vanilla the first player in a framed map's dimension can reliably see themselves on the framed map while wearing a carved pumpkin and holding the map item in their inventory when they have a client mod that displays player decorations on framed maps. All other players with the same setup may see their player decoration on the map flicker. With this optimization, the carved pumpkin effect should apply to all players equally. This has not been confirmed in testing.
+  In vanilla the first player in a framed map's dimension can reliably see themselves on the framed map while wearing a carved pumpkin and holding the map item in their inventory when they have a client mod that displays player decorations on framed maps. All other players with the same setup may see their player decoration on the map flicker. With this optimization, the carved pumpkin effect should apply to all players equally. This has not been confirmed in testing.  
+Requirements:
+- `mixin.minimal_nonvanilla=true`  
   
 ### `mixin.entity.inactive_navigations`
 (default: `true`)  
@@ -461,7 +465,9 @@ Brain sensor optimizations
 (default: `true`)  
 Speed up frog attackable sensor by checking entity type before visibility test.  
 Non-vanilla behavior:
-  As vanilla caches the visibility relation between entities for up to a second, this optimization is detectably different from vanilla: If this sensor does not compute the visibility test, a later access might compute the visibility instead. That can cause a different result, since the later computation leads to a more updated result.
+  As vanilla caches the visibility relation between entities for up to a second, this optimization is detectably different from vanilla: If this sensor does not compute the visibility test, a later access might compute the visibility instead. That can cause a different result, since the later computation leads to a more updated result.  
+Requirements:
+- `mixin.minimal_nonvanilla=true`  
   
 ### `mixin.minimal_nonvanilla.collisions`
 (default: `true`)  
@@ -471,13 +477,17 @@ Collision optimizations
 (default: `true`)  
 Speed up finding empty spaces mobs fit into. This speeds up entity pose checks and nether portal positioning for colliding mobs (This code is vanilla's nether portal horse suffocation fix).  
 Non-vanilla behavior:
-  If certain block collision surfaces have coordinates that are different but within 1e-7 of each other, this optimization may cause entities coming from nether portals or changing pose to be placed in a different position or pose than vanilla. This effect only occurs when the decision whether the entity fits into a space depends on a difference in the magnitude of 1e-7 blocks.
+  If certain block collision surfaces have coordinates that are different but within 1e-7 of each other, this optimization may cause entities coming from nether portals or changing pose to be placed in a different position or pose than vanilla. This effect only occurs when the decision whether the entity fits into a space depends on a difference in the magnitude of 1e-7 blocks.  
+Requirements:
+- `mixin.minimal_nonvanilla=true`  
   
 ### `mixin.minimal_nonvanilla.spawning`
 (default: `true`)  
 Optimizations to spawning conditions. Reorders the iteration over entities to match the chunks and chunk sections, reducing the number of cache misses.  
 Non-vanilla behavior:
-  Might differ slightly from vanilla due to floating point associativity differences when summing the spawning potential of density controlled spawns, e.g. skeleton, ghast, enderman and strider spawns in certain nether biomes.
+  Might differ slightly from vanilla due to floating point associativity differences when summing the spawning potential of density controlled spawns, e.g. skeleton, ghast, enderman and strider spawns in certain nether biomes.  
+Requirements:
+- `mixin.minimal_nonvanilla=true`  
   
 ### `mixin.minimal_nonvanilla.world`
 (default: `true`)  
@@ -493,13 +503,16 @@ BlockEntity ticking caches whether the BlockEntity can exist in the BlockState a
 Non-vanilla behavior:
   This deviates from vanilla in the case of placing a hopper in a powered location, immediately updating the cached BlockState (which is incorrect in vanilla). This might affect gameplay with other mods, as this deviation only affects hoppers. In vanilla, hoppers never use this cached state information anyway.  
 Requirements:
-- `mixin.world.block_entity_ticking=true`  
+- `mixin.world.block_entity_ticking=true`
+- `mixin.minimal_nonvanilla=true`  
   
 ### `mixin.minimal_nonvanilla.world.expiring_chunk_tickets`
 (default: `true`)  
 Only check positions with expiring tickets during ticket expiration.  
 Non-vanilla behavior:
-  Can cause reordering of chunks unloading. The chunk unloading order in vanilla is predictable, but depends on the hash of the chunk position of the tickets and the hashes of the other chunk tickets, and the order of creation of the chunk tickets when hash collisions occur. No known contraptions depend on the unload order.
+  Can cause reordering of chunks unloading. The chunk unloading order in vanilla is predictable, but depends on the hash of the chunk position of the tickets and the hashes of the other chunk tickets, and the order of creation of the chunk tickets when hash collisions occur. No known contraptions depend on the unload order.  
+Requirements:
+- `mixin.minimal_nonvanilla=true`  
   
 ### `mixin.profiler`
 (default: `true`)  
@@ -726,7 +739,9 @@ Various improvements to explosion block damage, e.g. not accessing blocks along 
 (default: `true`)  
 Explosions skip exploding air blocks, reducing allocations and collection sizes.  
 Non-vanilla behavior:
-  Explosions do not destroy blocks which are placed by the same explosion damaging or killing entities (e.g. wither roses). Similarly, they do not destroy blocks that are instantly placed from block updates from blocks being blown up or entities being damaged (e.g. wither rose being placed). The explosion counts how many air blocks it would have blown up to spawn the right amount of explosion particles. However, this skips special logic that could have protected the air block, e.g. a floating rail protecting air below it from a TNT minecart explosion.
+  Explosions do not destroy blocks which are placed by the same explosion damaging or killing entities (e.g. wither roses). Similarly, they do not destroy blocks that are instantly placed from block updates from blocks being blown up or entities being damaged (e.g. wither rose being placed). The explosion counts how many air blocks it would have blown up to spawn the right amount of explosion particles. However, this skips special logic that could have protected the air block, e.g. a floating rail protecting air below it from a TNT minecart explosion.  
+Requirements:
+- `mixin.minimal_nonvanilla=true`  
   
 ### `mixin.world.explosions.block_raycast.skip_air.no_air_counting`
 (default: `true`)  
