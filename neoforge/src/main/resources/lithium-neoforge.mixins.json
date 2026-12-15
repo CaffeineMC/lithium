@@ -16,6 +16,7 @@
     "block.hopper.HopperBlockEntityMixin",
     "block.hopper.LevelMixin",
     "chunk_load_tricks.ChunkLoadTricksMixin",
+    "entity.position_based_entity_searches.LevelMixin",
     "util.inventory_change_listening.ChestBlockEntityMixin"
   ],
   "client" : [
