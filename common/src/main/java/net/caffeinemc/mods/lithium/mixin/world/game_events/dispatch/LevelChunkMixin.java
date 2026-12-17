@@ -53,7 +53,7 @@ public abstract class LevelChunkMixin extends ChunkAccess {
 
     @Inject(
             method = "<init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/chunk/UpgradeData;Lnet/minecraft/world/ticks/LevelChunkTicks;Lnet/minecraft/world/ticks/LevelChunkTicks;J[Lnet/minecraft/world/level/chunk/LevelChunkSection;Lnet/minecraft/world/level/chunk/LevelChunk$PostLoadProcessor;Lnet/minecraft/world/level/levelgen/blending/BlendingData;)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/Heightmap$Types;values()[Lnet/minecraft/world/level/levelgen/Heightmap$Types;")
+            at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/chunk/LevelChunk;gameEventListenerRegistrySections:Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER)
     )
     private void initGameEventDispatchers(CallbackInfo ci) {
         if (this.gameEventListenerRegistrySections.isEmpty()) {
