@@ -2,7 +2,7 @@
 plugins {
     id("java")
     id("idea")
-    id("net.fabricmc.fabric-loom") version ("1.19-SNAPSHOT")
+    id("net.fabricmc.fabric-loom") version ("1.20-SNAPSHOT")
 }
 
 val MINECRAFT_COMPILE_VERSION: String by rootProject.extra
