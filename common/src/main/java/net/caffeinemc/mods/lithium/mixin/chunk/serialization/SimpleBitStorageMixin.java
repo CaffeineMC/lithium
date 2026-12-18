@@ -7,12 +7,18 @@ import net.minecraft.world.level.chunk.PaletteResize;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+
+import java.util.Arrays;
 
 /**
  * Extends {@link SimpleBitStorage} with a special compaction method defined in {@link CompactingPackedIntegerArray}.
  */
 @Mixin(SimpleBitStorage.class)
 public abstract class SimpleBitStorageMixin implements CompactingPackedIntegerArray {
+    @Unique
+    private static final ThreadLocal<short[]> lithium$spareMappings = new ThreadLocal<>();
+
     @Shadow
     @Final
     private int size;
@@ -45,7 +51,14 @@ public abstract class SimpleBitStorageMixin implements CompactingPackedIntegerAr
 
         PaletteResize<T> noResizeExpected = PaletteResize.noResizeExpected();
 
-        short[] mappings = new short[(int) (this.mask + 1)];
+        short[] mappings = lithium$spareMappings.get();
+        if (mappings == null || mappings.length < this.mask + 1) {
+            mappings = new short[(int) (this.mask + 1)];
+        } else {
+            // Palette callbacks may compact another storage before this one has finished.
+            lithium$spareMappings.set(null);
+            Arrays.fill(mappings, 0, (int) (this.mask + 1), (short) 0);
+        }
 
         int idx = 0;
 
@@ -67,6 +80,10 @@ public abstract class SimpleBitStorageMixin implements CompactingPackedIntegerAr
                 ++idx;
 
                 if (idx >= this.size) {
+                    // Discard unusually large tables and never publish a partially filled one on failure.
+                    if (mappings.length <= 32768) {
+                        lithium$spareMappings.set(mappings);
+                    }
                     return;
                 }
             }

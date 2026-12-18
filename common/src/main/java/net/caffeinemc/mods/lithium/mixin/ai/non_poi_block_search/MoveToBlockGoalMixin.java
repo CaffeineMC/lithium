@@ -84,26 +84,24 @@ public abstract class MoveToBlockGoalMixin implements LithiumMoveToBlockGoal {
         //Range is +-(searchRange - 1), +-verticalSearchRange, +-(searchRange - 1)
         //Cache ChunkAccesses - getting them is surprisingly expensive - and track whether subchunks have the block
         final LevelReader levelReader = this.mob.level();
-        CheckAndCacheBlockChecker checker = new CheckAndCacheBlockChecker(center,
-                this.searchRange-1, this.verticalSearchRange,
-                levelReader, requiredBlock, shouldChunkLoad);
-        LongArrayList sortedChunksMaybeWithBlock = new LongArrayList(checker.getChunkSize());
-        checker.initializeChunks(sortedChunksMaybeWithBlock::addLast);
+        try (var checker = new CheckAndCacheBlockChecker(center, this.searchRange - 1, this.verticalSearchRange,
+                levelReader, requiredBlock, shouldChunkLoad)) {
+            LongArrayList sortedChunksMaybeWithBlock = checker.initializeAndCollectChunks();
+            if (checker.shouldStop()) {
+                return false; // No chunks with the target block
+            }
 
-        if (checker.shouldStop()) {
-            return false; //No chunks with the target block - return early
+            final int minY = Pos.BlockCoord.getMinY(levelReader);
+            final int maxY = Pos.BlockCoord.getMaxYInclusive(levelReader);
+
+            // Prefer chunk aware search because it also cuts iterations inside "empty" chunk sections
+            if (!checker.hasUnloadedPossibleChunks()) {
+                return this.lithium$chunkAwareSearch(center, lithium$isValidTarget, checker, sortedChunksMaybeWithBlock, minY, maxY);
+            }
+
+            // Use vanilla search because unordered search may observably alter chunk-loading behavior
+            return this.lithium$vanillaOrderSearch(center, lithium$isValidTarget, checker, minY, maxY);
         }
-
-        final int minY = Pos.BlockCoord.getMinY(levelReader);
-        final int maxY = Pos.BlockCoord.getMaxYInclusive(levelReader);
-
-        // Prefer chunk aware search because it also cuts iterations inside "empty" chunk sections
-        if(!checker.hasUnloadedPossibleChunks()){
-            return this.lithium$chunkAwareSearch(center, lithium$isValidTarget, checker, sortedChunksMaybeWithBlock, minY, maxY);
-        }
-
-        // Use vanilla search because unordered search may observably alter chunk-loading behavior
-        return this.lithium$vanillaOrderSearch(center, lithium$isValidTarget, checker, minY, maxY);
     }
 
     @Unique

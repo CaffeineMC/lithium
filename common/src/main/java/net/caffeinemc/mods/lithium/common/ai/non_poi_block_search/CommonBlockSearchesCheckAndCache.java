@@ -20,9 +20,10 @@ public class CommonBlockSearchesCheckAndCache {
                                      Predicate<BlockState> blockStatePredicate,
                                      boolean shouldChunkLoad) {
         BlockPos mobPos = livingEntity.blockPosition();
-        CheckAndCacheBlockChecker checker = new CheckAndCacheBlockChecker(
-                mobPos, horizontalRange, verticalRange, levelReader, blockStatePredicate, shouldChunkLoad);
-        checker.initializeChunks();
-        return checker.shouldStop();
+        try (var checker = new CheckAndCacheBlockChecker(
+                mobPos, horizontalRange, verticalRange, levelReader, blockStatePredicate, shouldChunkLoad)) {
+            checker.initializeChunks();
+            return checker.shouldStop();
+        }
     }
 }

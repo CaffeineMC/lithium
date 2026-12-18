@@ -33,14 +33,10 @@ public class VoxelShapeHelper {
     public static Optional<Vec3> getClosestPointTo(Vec3 target, VoxelShape collidingShape, List<AABB> boxes) {
         // First create a shape that contains the volume: collidingShape \ boxes
 
-        // Create the point positions for x, y and z:
-        DoubleOpenHashSet xPoints = new DoubleOpenHashSet();
-        DoubleOpenHashSet yPoints = new DoubleOpenHashSet();
-        DoubleOpenHashSet zPoints = new DoubleOpenHashSet();
-
-        xPoints.addAll(collidingShape.getCoords(Direction.Axis.X));
-        yPoints.addAll(collidingShape.getCoords(Direction.Axis.Y));
-        zPoints.addAll(collidingShape.getCoords(Direction.Axis.Z));
+        // Reuse the coordinate indices as sets until the sorted indices are known.
+        Double2IntMap xIndex = collectCoordinates(collidingShape.getCoords(Direction.Axis.X));
+        Double2IntMap yIndex = collectCoordinates(collidingShape.getCoords(Direction.Axis.Y));
+        Double2IntMap zIndex = collectCoordinates(collidingShape.getCoords(Direction.Axis.Z));
 
         double minX = collidingShape.min(Direction.Axis.X);
         double maxX = collidingShape.max(Direction.Axis.X);
@@ -51,37 +47,32 @@ public class VoxelShapeHelper {
 
         for (AABB box : boxes) {
             if (box.minX > minX) {
-                xPoints.add(box.minX);
+                xIndex.put(box.minX, 0);
             }
             if (box.maxX < maxX) {
-                xPoints.add(box.maxX);
+                xIndex.put(box.maxX, 0);
             }
             if (box.minY > minY) {
-                yPoints.add(box.minY);
+                yIndex.put(box.minY, 0);
             }
             if (box.maxY < maxY) {
-                yPoints.add(box.maxY);
+                yIndex.put(box.maxY, 0);
             }
             if (box.minZ > minZ) {
-                zPoints.add(box.minZ);
+                zIndex.put(box.minZ, 0);
             }
             if (box.maxZ < maxZ) {
-                zPoints.add(box.maxZ);
+                zIndex.put(box.maxZ, 0);
             }
         }
 
         // Convert the point positions to lists:
-        DoubleArrayList xList = new DoubleArrayList(xPoints);
-        DoubleList yList = new DoubleArrayList(yPoints);
-        DoubleList zList = new DoubleArrayList(zPoints);
+        DoubleArrayList xList = new DoubleArrayList(xIndex.keySet());
+        DoubleList yList = new DoubleArrayList(yIndex.keySet());
+        DoubleList zList = new DoubleArrayList(zIndex.keySet());
         xList.sort(DoubleComparators.NATURAL_COMPARATOR);
         yList.sort(DoubleComparators.NATURAL_COMPARATOR);
         zList.sort(DoubleComparators.NATURAL_COMPARATOR);
-
-        // Fast index lookup:
-        Double2IntMap xIndex = new Double2IntOpenHashMap();
-        Double2IntMap yIndex = new Double2IntOpenHashMap();
-        Double2IntMap zIndex = new Double2IntOpenHashMap();
 
         for (int i = 0; i < xList.size(); i++) {
             xIndex.put(xList.getDouble(i), i);
@@ -116,6 +107,14 @@ public class VoxelShapeHelper {
         return shape.closestPointTo(target);
     }
 
+    private static Double2IntMap collectCoordinates(DoubleList coordinates) {
+        Double2IntMap index = new Double2IntOpenHashMap();
+        for (DoubleIterator it = coordinates.iterator(); it.hasNext(); ) {
+            index.put(it.nextDouble(), 0);
+        }
+        return index;
+    }
+
     private static void initVoxelSet(BitSet voxelSet, VoxelShape collidingShape, List<AABB> boxes, DoubleArrayList xList, DoubleList yList, DoubleList zList, Double2IntMap xIndex, Double2IntMap yIndex, Double2IntMap zIndex, int xSize, int ySize, int zSize) {
         //Add all points inside the collidingShape, remove all points in other boxes afterward
         for(AABB collidingBox : collidingShape.toAabbs()) {
@@ -133,7 +132,6 @@ public class VoxelShapeHelper {
                 }
             }
         }
-        BitSet remove = new BitSet(voxelSet.size());
         for (AABB box : boxes) {
             int minX = xIndex.getOrDefault(box.minX, 0);
             int maxX = xIndex.getOrDefault(box.maxX, xSize);
@@ -144,12 +142,11 @@ public class VoxelShapeHelper {
             for (int x = minX; x < maxX; x++) {
                 for (int y = minY; y < maxY; y++) {
                     for (int z = minZ; z < maxZ; z++) {
-                        remove.set(getIndex(x, y, z, xSize, ySize, zSize));
+                        voxelSet.clear(getIndex(x, y, z, xSize, ySize, zSize));
                     }
                 }
             }
         }
-        voxelSet.andNot(remove);
     }
 
     private static int getIndex(int x, int y, int z, int sizeX, int sizeY, int sizeZ) {

@@ -3,7 +3,6 @@ package net.caffeinemc.mods.lithium.common.util.collections;
 import it.unimi.dsi.fastutil.bytes.ByteBytePair;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.AbstractList;
-import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -42,6 +41,7 @@ public class LongJumpChoiceList extends AbstractList<LongJumpToRandomPos.Possibl
 
     private final BlockPos origin;
     private final IntArrayList[] packedOffsetsByDistanceSq;
+    private final IntArrayList[] sharedOffsets;
     private final int[] weightByDistanceSq;
     private int totalWeight;
 
@@ -57,6 +57,7 @@ public class LongJumpChoiceList extends AbstractList<LongJumpToRandomPos.Possibl
         }
 
         this.origin = BlockPos.ZERO;
+        this.sharedOffsets = null;
         int maxSqDistance = horizontalRange*horizontalRange * 2 + verticalRange*verticalRange;
         this.packedOffsetsByDistanceSq = new IntArrayList[maxSqDistance];
         this.weightByDistanceSq = new int[maxSqDistance];
@@ -83,6 +84,7 @@ public class LongJumpChoiceList extends AbstractList<LongJumpToRandomPos.Possibl
 
     public LongJumpChoiceList(BlockPos origin, IntArrayList[] packedOffsetsByDistanceSq, int[] weightByDistanceSq, int totalWeight) {
         this.origin = origin;
+        this.sharedOffsets = null;
         this.packedOffsetsByDistanceSq = packedOffsetsByDistanceSq;
         this.weightByDistanceSq = weightByDistanceSq;
         this.totalWeight = totalWeight;
@@ -132,22 +134,32 @@ public class LongJumpChoiceList extends AbstractList<LongJumpToRandomPos.Possibl
             );
         }
 
-        return jumpDestinationsList.offsetCopy(centerPos);
+        return new LongJumpChoiceList(jumpDestinationsList, centerPos);
     }
 
-    private LongJumpChoiceList offsetCopy(BlockPos offset) {
-        IntArrayList[] packedOffsetsByDistanceSq = new IntArrayList[this.packedOffsetsByDistanceSq.length];
-        for (int i = 0; i < packedOffsetsByDistanceSq.length; i++) {
-            IntArrayList packedOffsets = this.packedOffsetsByDistanceSq[i];
-            if (packedOffsets != null) {
-                packedOffsetsByDistanceSq[i] = packedOffsets.clone();
-            }
+    private LongJumpChoiceList(LongJumpChoiceList template, BlockPos center) {
+        this.origin = template.origin.offset(center);
+        this.sharedOffsets = template.packedOffsetsByDistanceSq;
+        this.packedOffsetsByDistanceSq = this.sharedOffsets.clone();
+        this.weightByDistanceSq = template.weightByDistanceSq.clone();
+        this.totalWeight = template.totalWeight;
+    }
+
+    private LongJumpToRandomPos.PossibleJump removeFromBucket(int bucket, int index) {
+        IntArrayList offsets = this.packedOffsetsByDistanceSq[bucket];
+        // Most searches only touch a few distances. Keep the other buckets on the immutable template.
+        if (this.sharedOffsets != null && offsets == this.sharedOffsets[bucket]) {
+            offsets = offsets.clone();
+            this.packedOffsetsByDistanceSq[bucket] = offsets;
         }
 
-        return new LongJumpChoiceList(
-                this.origin.offset(offset),
-                packedOffsetsByDistanceSq,
-                Arrays.copyOf(this.weightByDistanceSq, this.weightByDistanceSq.length), this.totalWeight);
+        int last = offsets.size() - 1;
+        offsets.set(index, offsets.set(last, offsets.getInt(index)));
+        int packedOffset = offsets.removeInt(last);
+        int distanceSq = bucket + 1;
+        this.weightByDistanceSq[bucket] -= distanceSq;
+        this.totalWeight -= distanceSq;
+        return new LongJumpToRandomPos.PossibleJump(this.origin.offset(this.unpackX(packedOffset), this.unpackY(packedOffset), this.unpackZ(packedOffset)), distanceSq);
     }
 
     /**
@@ -164,17 +176,7 @@ public class LongJumpChoiceList extends AbstractList<LongJumpToRandomPos.Possibl
         for (int index = 0; targetWeight >= 0 && index < this.weightByDistanceSq.length; index++) {
             targetWeight -= this.weightByDistanceSq[index];
             if (targetWeight < 0) {
-                int distanceSq = index + 1;
-                IntArrayList elementsOfDistance = this.packedOffsetsByDistanceSq[index];
-                int elementIndex = random.nextInt(elementsOfDistance.size());
-
-                //fast remove by swapping to end and removing, order does not matter
-                elementsOfDistance.set(elementIndex, elementsOfDistance.set(elementsOfDistance.size() - 1, elementsOfDistance.getInt(elementIndex)));
-                int packedOffset = elementsOfDistance.removeInt(elementsOfDistance.size() - 1);
-                this.weightByDistanceSq[index] -= distanceSq;
-                this.totalWeight -= distanceSq;
-
-                return new LongJumpToRandomPos.PossibleJump(this.origin.offset(this.unpackX(packedOffset), this.unpackY(packedOffset), this.unpackZ(packedOffset)), distanceSq);
+                return this.removeFromBucket(index, random.nextInt(this.packedOffsetsByDistanceSq[index].size()));
             }
         }
         return null;
@@ -222,13 +224,7 @@ public class LongJumpChoiceList extends AbstractList<LongJumpToRandomPos.Possibl
             IntArrayList packedOffsets = offsetsByDistanceSq[arrayIndex];
             if (packedOffsets != null) {
                 if (elementIndex < packedOffsets.size()) {
-                    int distanceSq = arrayIndex + 1;
-                    int packedOffset = packedOffsets.getInt(elementIndex);
-                    packedOffsets.set(elementIndex, packedOffsets.set(packedOffsets.size() - 1, packedOffsets.getInt(elementIndex)));
-                    packedOffsets.removeInt(packedOffsets.size() - 1);
-                    this.weightByDistanceSq[arrayIndex] -= distanceSq;
-                    this.totalWeight -= distanceSq;
-                    return new LongJumpToRandomPos.PossibleJump(this.origin.offset(this.unpackX(packedOffset), this.unpackY(packedOffset), this.unpackZ(packedOffset)), distanceSq);
+                    return this.removeFromBucket(arrayIndex, elementIndex);
                 }
                 elementIndex -= packedOffsets.size();
             }

@@ -4,6 +4,7 @@ import com.google.common.collect.AbstractIterator;
 import net.caffeinemc.mods.lithium.common.entity.movement.ChunkAwareBlockCollisionSweeper;
 import net.caffeinemc.mods.lithium.common.entity.movement.ChunkAwareBlockCollisionSweeperVoxelShape;
 import net.caffeinemc.mods.lithium.common.util.Pos;
+import net.caffeinemc.mods.lithium.common.util.collections.ScratchList;
 import net.caffeinemc.mods.lithium.common.world.WorldHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -61,36 +62,40 @@ public class LithiumEntityCollisions {
             return false;
         }
 
-        return getEntityWorldBorderCollisionIterable(view, entity, box.inflate(EPSILON), false).iterator().hasNext();
+        try (var scratch = ScratchList.<Entity>acquire()) {
+            // Finish collecting before collision callbacks can move or remove entities.
+            List<Entity> candidates = WorldHelper.getEntitiesForCollision(view, box.inflate(EPSILON), entity, scratch.list);
+            for (int i = 0; i < candidates.size(); i++) {
+                Entity other = candidates.get(i);
+                if (canCollide(entity, other)) {
+                    // The lazy iterator also evaluated the first shape on hasNext().
+                    Shapes.create(other.getBoundingBox());
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /**
-     * Collects entity and world border collision boxes.
+     * Appends the collision shapes of hard entities to the caller's list.
      */
     public static void appendEntityCollisions(List<VoxelShape> entityCollisions, Level world, Entity entity, AABB box) {
         if (isBoxEmpty(box)) {
             return;
         }
-        AABB expandedBox = box.inflate(EPSILON);
 
-        for(Entity otherEntity : WorldHelper.getEntitiesForCollision(world, expandedBox, entity)) {
-            /*
-             * {@link Entity#isCollidable()} returns false by default, designed to be overridden by
-             * entities whose collisions should be "hard" (boats and shulkers, for now).
-             *
-             * {@link Entity#collidesWith(Entity)} only allows hard collisions if the calling entity is not riding
-             * otherEntity as a vehicle.
-             */
-            if (entity == null) {
-                if (!otherEntity.canBeCollidedWith(null)) {
-                    continue;
+        try (var scratch = ScratchList.<Entity>acquire()) {
+            for (Entity other : WorldHelper.getEntitiesForCollision(world, box.inflate(EPSILON), entity, scratch.list)) {
+                if (canCollide(entity, other)) {
+                    entityCollisions.add(Shapes.create(other.getBoundingBox()));
                 }
-            } else if (!entity.canCollideWith(otherEntity)) {
-                continue;
             }
-
-            entityCollisions.add(Shapes.create(otherEntity.getBoundingBox()));
         }
+    }
+
+    private static boolean canCollide(@Nullable Entity entity, Entity other) {
+        return entity == null ? other.canBeCollidedWith(null) : entity.canCollideWith(other);
     }
 
     public static void appendWorldBorderCollision(ArrayList<VoxelShape> worldBorderCollisions, Entity entity, AABB box) {
@@ -147,18 +152,7 @@ public class LithiumEntityCollisions {
 
                             otherEntity = list.get(this.index);
                             if (this.index >= nextFilterIndex) {
-                                /*
-                                 * {@link Entity#isCollidable()} returns false by default, designed to be overridden by
-                                 * entities whose collisions should be "hard" (boats and shulkers, for now).
-                                 *
-                                 * {@link Entity#collidesWith(Entity)} only allows hard collisions if the calling entity is not riding
-                                 * otherEntity as a vehicle.
-                                 */
-                                if (entity == null) {
-                                    if (!otherEntity.canBeCollidedWith(null)) {
-                                        otherEntity = null;
-                                    }
-                                } else if (!entity.canCollideWith(otherEntity)) {
+                                if (!canCollide(entity, otherEntity)) {
                                     otherEntity = null;
                                 }
                                 nextFilterIndex++;
