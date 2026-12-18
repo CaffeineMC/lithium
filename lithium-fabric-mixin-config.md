@@ -383,6 +383,24 @@ Block updates skip notifying mobs that won't react to the block update anyways
 Requirements:
 - `mixin.util.data_storage=true`  
   
+### `mixin.entity.position_based_entity_searches`
+(default: `true`)  
+Use more restrictive entity search for ones that depend on coordinate position not AABB intersection  
+Requirements:
+- `mixin.alloc.entity_iteration=true`  
+  
+### `mixin.entity.position_based_entity_searches.explosions`
+(default: `true`)  
+Use position entity search for explosions
+  
+### `mixin.entity.position_based_entity_searches.firework_rocket_explosions`
+(default: `true`)  
+Use position entity search for firework rocket explosions
+  
+### `mixin.entity.position_based_entity_searches.nearest_item_sensor`
+(default: `true`)  
+Use position based search for NearestItemSensor
+  
 ### `mixin.entity.projectile_projectile_collisions`
 (default: `true`)  
 Optimize huge stacks of projectiles (e.g. 1000+ ender pearls in a single statis chamber) by skipping projectile-projectile collision checks for projectile types that are unable to collide with each other, e.g. ender pearls never collide with ender pearls.  
