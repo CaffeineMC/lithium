@@ -58,7 +58,7 @@ public class ChunkAwareBlockCollisionSweeper extends AbstractIterator<VoxelShape
     private int cStartX, cStartZ;
     private int cEndX, cEndZ;
     private int cX, cY, cZ;
-    
+
     private int maxHitX;
     private int maxHitY;
     private int maxHitZ;
@@ -88,6 +88,15 @@ public class ChunkAwareBlockCollisionSweeper extends AbstractIterator<VoxelShape
         this.maxY = Mth.clamp(Mth.floor(box.maxY + EPSILON), Pos.BlockCoord.getMinY(this.world), Pos.BlockCoord.getMaxYInclusive(this.world));
         this.minZ = Mth.floor(box.minZ - EPSILON);
         this.maxZ = Mth.floor(box.maxZ + EPSILON);
+
+        // Guard against unbounded sweep regions
+        // Before this. Paired with Sable, Lithium used to freeze the entire server and the server to be killed
+        if (this.maxX - this.minX > MAX_SWEPT_SPAN) {
+            this.maxX = this.minX + MAX_SWEPT_SPAN;
+        }
+        if (this.maxZ - this.minZ > MAX_SWEPT_SPAN) {
+            this.maxZ = this.minZ + MAX_SWEPT_SPAN;
+        }
 
         this.chunkX = Pos.ChunkCoord.fromBlockCoord(expandMin(this.minX));
         this.chunkZ = Pos.ChunkCoord.fromBlockCoord(expandMin(this.minZ));
@@ -325,6 +334,12 @@ public class ChunkAwareBlockCollisionSweeper extends AbstractIterator<VoxelShape
     private static int expandMax(int coord) {
         return coord + 1;
     }
+
+    /**
+     * Maximum number of blocks the sweeper will scan along a single horizontal axis in one sweep.
+     * Prevents pathological movement vectors from producing multi-minute sweeps.
+     */
+    private static final int MAX_SWEPT_SPAN = 1 << 16;
 
     /**
      * Checks the cached information whether the {@param chunkY} section of the {@param chunk} has oversized blocks.
