@@ -1,6 +1,5 @@
 package net.caffeinemc.mods.lithium.common.entity;
 
-import com.google.common.collect.AbstractIterator;
 import net.caffeinemc.mods.lithium.common.entity.movement.ChunkAwareBlockCollisionSweeper;
 import net.caffeinemc.mods.lithium.common.entity.movement.ChunkAwareBlockCollisionSweeperVoxelShape;
 import net.caffeinemc.mods.lithium.common.util.Pos;
@@ -22,11 +21,9 @@ import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 public class LithiumEntityCollisions {
@@ -61,7 +58,12 @@ public class LithiumEntityCollisions {
             return false;
         }
 
-        return getEntityWorldBorderCollisionIterable(view, entity, box.inflate(EPSILON), false).iterator().hasNext();
+        for (Entity otherEntity : WorldHelper.getEntitiesForCollision(view, box.inflate(EPSILON), entity)) {
+            if (canCollideWith(entity, otherEntity)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -74,23 +76,21 @@ public class LithiumEntityCollisions {
         AABB expandedBox = box.inflate(EPSILON);
 
         for(Entity otherEntity : WorldHelper.getEntitiesForCollision(world, expandedBox, entity)) {
-            /*
-             * {@link Entity#isCollidable()} returns false by default, designed to be overridden by
-             * entities whose collisions should be "hard" (boats and shulkers, for now).
-             *
-             * {@link Entity#collidesWith(Entity)} only allows hard collisions if the calling entity is not riding
-             * otherEntity as a vehicle.
-             */
-            if (entity == null) {
-                if (!otherEntity.canBeCollidedWith(null)) {
-                    continue;
-                }
-            } else if (!entity.canCollideWith(otherEntity)) {
-                continue;
+            if (canCollideWith(entity, otherEntity)) {
+                entityCollisions.add(Shapes.create(otherEntity.getBoundingBox()));
             }
-
-            entityCollisions.add(Shapes.create(otherEntity.getBoundingBox()));
         }
+    }
+
+    /**
+     * {@link Entity#canBeCollidedWith(Entity)} returns false by default, designed to be overridden by
+     * entities whose collisions should be "hard" (boats and shulkers, for now).
+     * <p>
+     * {@link Entity#canCollideWith(Entity)} only allows hard collisions if the calling entity is not riding
+     * otherEntity as a vehicle.
+     */
+    private static boolean canCollideWith(@Nullable Entity entity, Entity otherEntity) {
+        return entity == null ? otherEntity.canBeCollidedWith(null) : entity.canCollideWith(otherEntity);
     }
 
     public static void appendWorldBorderCollision(ArrayList<VoxelShape> worldBorderCollisions, Entity entity, AABB box) {
@@ -99,78 +99,6 @@ public class LithiumEntityCollisions {
         if (!isWithinWorldBorder(worldBorder, box) && isWithinWorldBorder(worldBorder, entity.getBoundingBox())) {
             worldBorderCollisions.add(worldBorder.getCollisionShape());
         }
-    }
-
-    /**
-     * [VanillaCopy] EntityView#getEntityCollisions
-     * Re-implements the function named above without stream code or unnecessary allocations. This can provide a small
-     * boost in some situations (such as heavy entity crowding) and reduces the allocation rate significantly.
-     */
-    public static Iterable<VoxelShape> getEntityWorldBorderCollisionIterable(EntityGetter view, @Nullable Entity entity, AABB box, boolean includeWorldBorder) {
-        assert !includeWorldBorder || entity != null;
-        return new Iterable<>() {
-            private List<Entity> entityList;
-            private int nextFilterIndex;
-
-            @NotNull
-            @Override
-            public Iterator<VoxelShape> iterator() {
-                return new AbstractIterator<>() {
-                    int index = 0;
-                    boolean consumedWorldBorder = false;
-
-                    @Override
-                    protected VoxelShape computeNext() {
-                        //Initialize list that is shared between multiple iterators as late as possible
-                        if (entityList == null) {
-                            /*
-                             * In case entity's class is overriding Entity#collidesWith(Entity), all types of entities may be (=> are assumed to be) required.
-                             * Otherwise, only get entities that override Entity#isCollidable(), as other entities cannot collide.
-                             */
-                            entityList = WorldHelper.getEntitiesForCollision(view, box, entity);
-                            nextFilterIndex = 0;
-                        }
-                        List<Entity> list = entityList;
-                        Entity otherEntity;
-                        do {
-                            if (this.index >= list.size()) {
-                                //get the world border at the end
-                                if (includeWorldBorder && !this.consumedWorldBorder) {
-                                    this.consumedWorldBorder = true;
-                                    WorldBorder worldBorder = entity.level().getWorldBorder();
-                                    if (!isWithinWorldBorder(worldBorder, box) && isWithinWorldBorder(worldBorder, entity.getBoundingBox())) {
-                                        return worldBorder.getCollisionShape();
-                                    }
-                                }
-                                return this.endOfData();
-                            }
-
-                            otherEntity = list.get(this.index);
-                            if (this.index >= nextFilterIndex) {
-                                /*
-                                 * {@link Entity#isCollidable()} returns false by default, designed to be overridden by
-                                 * entities whose collisions should be "hard" (boats and shulkers, for now).
-                                 *
-                                 * {@link Entity#collidesWith(Entity)} only allows hard collisions if the calling entity is not riding
-                                 * otherEntity as a vehicle.
-                                 */
-                                if (entity == null) {
-                                    if (!otherEntity.canBeCollidedWith(null)) {
-                                        otherEntity = null;
-                                    }
-                                } else if (!entity.canCollideWith(otherEntity)) {
-                                    otherEntity = null;
-                                }
-                                nextFilterIndex++;
-                            }
-                            this.index++;
-                        } while (otherEntity == null);
-
-                        return Shapes.create(otherEntity.getBoundingBox());
-                    }
-                };
-            }
-        };
     }
 
     /**
