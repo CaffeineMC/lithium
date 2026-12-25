@@ -34,8 +34,8 @@ import java.util.stream.LongStream;
  */
 @Mixin(value = PalettedContainer.class, priority = 50 /*Apply mixin first to avoid replacing lambdas from other mods that wrap the original lambda*/)
 public abstract class PalettedContainerMixin<T> {
-    private static final ThreadLocal<short[]> CACHED_ARRAY_4096 = ThreadLocal.withInitial(() -> new short[4096]);
-    private static final ThreadLocal<short[]> CACHED_ARRAY_64 = ThreadLocal.withInitial(() -> new short[64]);
+    private static final ThreadLocal<short[]> CACHED_ARRAY_4096 = new ThreadLocal<>();
+    private static final ThreadLocal<short[]> CACHED_ARRAY_64 = new ThreadLocal<>();
 
     @Shadow
     public abstract void acquire();
@@ -80,7 +80,7 @@ public abstract class PalettedContainerMixin<T> {
 
         if (elements == null) {
             LithiumHashPalette<T> compactedPalette = new LithiumHashPalette<>(storage.getBits());
-            short[] array = this.getOrCreate(strategy.entryCount());
+            short[] array = this.takeArray(strategy.entryCount());
 
             ((CompactingPackedIntegerArray) storage).lithium$compact(this.data.palette(), compactedPalette, array);
 
@@ -105,6 +105,7 @@ public abstract class PalettedContainerMixin<T> {
 
                 elements = compactedPalette.getElements();
             }
+            this.returnArray(array);
         }
 
         this.release();
@@ -115,11 +116,29 @@ public abstract class PalettedContainerMixin<T> {
         return Optional.of(Arrays.stream(data));
     }
 
-    private short[] getOrCreate(int size) {
+    // The array is removed from the cache while in use, because a registry lookup may pack another container.
+    private short[] takeArray(int size) {
+        ThreadLocal<short[]> cache = this.getArrayCache(size);
+        short[] array = cache == null ? null : cache.get();
+        if (array == null) {
+            return new short[size];
+        }
+        cache.set(null);
+        return array;
+    }
+
+    private void returnArray(short[] array) {
+        ThreadLocal<short[]> cache = this.getArrayCache(array.length);
+        if (cache != null) {
+            cache.set(array);
+        }
+    }
+
+    private ThreadLocal<short[]> getArrayCache(int size) {
         return switch (size) {
-            case 64 -> CACHED_ARRAY_64.get();
-            case 4096 -> CACHED_ARRAY_4096.get();
-            default -> new short[size];
+            case 64 -> CACHED_ARRAY_64;
+            case 4096 -> CACHED_ARRAY_4096;
+            default -> null;
         };
     }
 
