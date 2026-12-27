@@ -209,7 +209,7 @@ public class HopperHelper {
                     //Directly get the block entity instead of getting the block state first. Maybe that is faster, maybe not.
                     BlockEntity hopper = blockEntities != null ? blockEntities.get(offsetPos) : ((BlockEntityGetter) level).lithium$getLoadedExistingBlockEntity(offsetPos);
                     if (hopper instanceof UpdateReceiver updateReceiver) {
-                        updateReceiver.lithium$invalidateCacheOnNeighborUpdate(direction == Direction.DOWN);
+                        updateReceiver.lithium$invalidateCacheOnNeighborUpdate(direction.getOpposite());
                     }
                 }
             }
