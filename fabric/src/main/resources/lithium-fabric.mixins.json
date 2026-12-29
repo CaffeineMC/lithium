@@ -1,24 +1,25 @@
 {
-  "package" : "net.caffeinemc.mods.lithium.fabric.mixin",
-  "required" : true,
-  "compatibilityLevel" : "JAVA_25",
-  "mixinextras" : {
-    "minVersion" : "0.5.5"
+  "package": "net.caffeinemc.mods.lithium.fabric.mixin",
+  "required": true,
+  "compatibilityLevel": "JAVA_25",
+  "mixinextras": {
+    "minVersion": "0.5.5"
   },
-  "plugin" : "net.caffeinemc.mods.lithium.common.LithiumMixinPlugin",
-  "injectors" : {
-    "defaultRequire" : 1
+  "plugin": "net.caffeinemc.mods.lithium.common.LithiumMixinPlugin",
+  "injectors": {
+    "defaultRequire": 1
   },
-  "overwrites" : {
-    "conformVisibility" : true
+  "overwrites": {
+    "conformVisibility": true
   },
-  "mixins" : [
+  "mixins": [
     "block.hopper.LevelMixin",
     "collections.poi_types.PoiTypesMixin",
     "compat.worldedit.LevelChunkMixin",
+    "entity.position_based_entity_searches.LevelMixin",
     "util.inventory_change_listening.BlockEntityMixin",
     "util.inventory_change_listening.ChestBlockEntityMixin"
   ],
-  "client" : [
+  "client": [
   ]
 }
