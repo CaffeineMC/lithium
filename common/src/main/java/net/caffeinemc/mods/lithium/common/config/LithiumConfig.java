@@ -34,7 +34,7 @@ public class LithiumConfig {
             properties.load(propertiesReader);
             properties.forEach((ruleName, enabled) -> this.addMixinRule((String) ruleName, Boolean.parseBoolean((String) enabled)));
         } catch (IOException e) {
-            e.printStackTrace();
+            LOGGER.error("Lithium mixin config default properties could not be read!", e);
             throw new IllegalStateException("Lithium mixin config default properties could not be read!");
         }
 
@@ -62,7 +62,7 @@ public class LithiumConfig {
                     }
             );
         } catch (IOException e) {
-            e.printStackTrace();
+            LOGGER.error("Lithium mixin config dependencies could not be read!", e);
             throw new IllegalStateException("Lithium mixin config dependencies could not be read!");
         }
     }

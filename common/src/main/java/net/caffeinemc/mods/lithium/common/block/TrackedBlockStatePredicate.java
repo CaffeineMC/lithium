@@ -4,18 +4,22 @@ import net.caffeinemc.mods.lithium.common.initialization.BlockInfoInitializer;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.state.BlockState;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 public abstract class TrackedBlockStatePredicate implements Predicate<BlockState> {
+    private static final Logger LOGGER = LogManager.getLogger("Lithium");
+
     public static final AtomicBoolean FULLY_INITIALIZED;
 
     static {
         FULLY_INITIALIZED = new AtomicBoolean(false);
         if (!BlockStateFlags.ENABLED) { //classload the BlockStateFlags class which initializes the content of ALL_FLAGS
-            System.out.println("Lithium Cached BlockState Flags are disabled!");
+            LOGGER.warn("Lithium Cached BlockState Flags are disabled!");
         }
     }
 
