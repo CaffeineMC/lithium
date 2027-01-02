@@ -4,12 +4,15 @@ import net.caffeinemc.mods.lithium.common.config.Option;
 import net.caffeinemc.mods.lithium.common.services.PlatformMixinOverrides;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.moddiscovery.ModInfo;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 public class NeoForgeMixinOverrides implements PlatformMixinOverrides {
+    private static final Logger LOGGER = LogManager.getLogger("Lithium");
     protected static final String JSON_KEY_LITHIUM_OPTIONS = "lithium:options";
 
     @Override
@@ -25,14 +28,14 @@ public class NeoForgeMixinOverrides implements PlatformMixinOverrides {
                 if (override instanceof Map<?, ?> overrides && overrides.keySet().stream().allMatch(key -> key instanceof String)) {
                     overrides.forEach((key, value) -> {
                         if (!(value instanceof Boolean) || !(key instanceof String)) {
-                            System.out.printf("[Lithium] Mod '%s' attempted to override option '%s' with an invalid value, ignoring", meta.getModId(), key);
+                            LOGGER.warn("Mod '{}' attempted to override option '{}' with an invalid value, ignoring", meta.getModId(), key);
                             return;
                         }
 
                         list.add(new MixinOverride(meta.getModId(), (String) key, (Boolean) value));
                     });
                 } else {
-                    System.out.printf("[Lithium] '%s' contains invalid Lithium option overrides, ignoring", meta.getModId());
+                    LOGGER.warn("'{}' contains invalid Lithium option overrides, ignoring", meta.getModId());
                 }
             });
         }
